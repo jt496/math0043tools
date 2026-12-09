@@ -40,7 +40,7 @@ const slideOrder = [
     'examples-of-functionals', // 16: Examples of Functionals
     'the-standard-problem', // 17: The Standard Problem
     'the-euler-lagrange-equation', // 18: The Euler-Lagrange Equation
-    'candidate-extremals', // 19: Candidate Extremals
+    'extremals', // 19: Extremals
     'the-idea-of-variations', // 20: The Idea of Variations
     'fundamental-lemma-of-cov', // 21: Fundamental Lemma of CoV
     'derivation-sketch', // 22: Derivation Sketch

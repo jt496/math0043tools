@@ -1019,7 +1019,7 @@
                             Equation)
                         </h3>
                         <p class="fragment">
-                            If \(y(x)\) is an extremal of \(I[y] = \int_a^b F(x, y, y') \, dx\), then:
+                            If \(y(x)\) is a maximizer or minimizer of \(I[y] = \int_a^b F(x, y, y') \, dx\), then:
                         </p>
                         <div class="equation-highlight big-equation fragment" style="margin: 25px 0;">
                             \[ \boxed{\frac{\partial F}{\partial y} - \frac{d}{dx}\left(\frac{\partial F}{\partial
@@ -1033,14 +1033,14 @@
                 </div>
             </div>
         </div>
-        <!-- Slide 19: What is a Candidate Extremal -->
-        <div class="slide" data-slide="candidate-extremals">
+        <!-- Slide 19: What is an Extremal -->
+        <div class="slide" data-slide="extremals">
             <div class="slide-header">
                 <div class="slide-number">
                     The Euler-Lagrange Equation
                 </div>
                 <h1 class="slide-title">
-                    Candidate Extremals
+                    Extremals
                 </h1>
             </div>
             <div class="slide-content">
@@ -1051,10 +1051,11 @@
                                 Definition
                             </h3>
                             <p>
-                                A function \(y(x)\) is a
+                                A function \(y(x)\) is an
                                 <strong>
-                                    candidate extremal
+                                    extremal
                                 </strong>
+                                (or <strong>stationary function</strong>)
                                 if it satisfies the
                                 Euler-Lagrange equation.
                             </p>
@@ -1074,7 +1075,7 @@
                                         Critical point: \(f'(x^*)=0\)
                                     </td>
                                     <td>
-                                        Candidate: E-L satisfied
+                                        Extremal: E-L satisfied
                                     </td>
                                 </tr>
                                 <tr>
@@ -1092,7 +1093,7 @@
                                 ⚠️ Warning
                             </h3>
                             <p>
-                                A candidate extremal is not necessarily a minimum or maximum—it's a
+                                An extremal is not necessarily a minimizer or maximizer—it's a
                                 <em>
                                     stationary
                                     point
@@ -1247,7 +1248,7 @@
             <div class="slide-content long-proof">
                 <div class="steps" style="max-width: 90%; margin: 0 auto;">
                     <p class="fragment" style="margin-bottom: 20px; margin-top: 10px;">
-                        Let \(y(x)\) be an extremal of \(I[y] = \int_a^b F(x, y, y') \, dx\).
+                        Let \(y(x)\) be a maximizer or minimizer of \(I[y] = \int_a^b F(x, y, y') \, dx\).
                     </p>
                     <p class="fragment" style="margin-bottom: 20px;">
                         Let \(\eta\) be a smooth test function satisfying \(\eta(a) = \eta(b) = 0\).
@@ -1260,7 +1261,7 @@
                     </p>
                     <div class="step fragment">
                         <div>
-                            Since \(y\) is an extremal of the functional \(I\):
+                            Since \(y\) is a maximizer or minimizer of the functional \(I\):
                             \[\frac{d}{d\epsilon}I[y + \epsilon\eta]\Big|_{\epsilon=0} = 0.\]
                         </div>
                     </div>
@@ -2163,7 +2164,7 @@
                             Theorem
                         </h3>
                         <p class="fragment">
-                            If \(F = F(y, y')\) (no explicit \(x\)), then any candidate extremal
+                            If \(F = F(y, y')\) (no explicit \(x\)), then any extremal
                             satisfies:
                         </p>
                         <div class="equation-highlight big-equation fragment" style="margin: 25px 0;">
@@ -2344,7 +2345,7 @@
                                 Functionals map functions → numbers
                             </li>
                             <li>
-                                Candidate extremals are stationary points
+                                Extremals are stationary points
                             </li>
                             <li>
                                 FLCV is the key lemma
