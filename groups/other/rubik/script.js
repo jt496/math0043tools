@@ -20,6 +20,7 @@
 let scene, camera, renderer, controls;
 let cubies = [];
 let isAnimating = false;
+let isSolving = false;
 let moveHistory = [];
 const animationSpeed = 0.3;
 
@@ -149,17 +150,22 @@ function onWindowResize() {
 
 function setupEventListeners() {
     document.querySelectorAll('.btn[data-move]').forEach(btn => {
-        btn.addEventListener('click', () => { if (!isAnimating) performMove(btn.getAttribute('data-move'), 300, true); });
+        btn.addEventListener('click', () => { if (!isAnimating && !isSolving) performMove(btn.getAttribute('data-move'), 300, true); });
     });
     document.querySelectorAll('.sequence-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-            if (isAnimating) return;
+            if (isAnimating || isSolving) return;
             for (const move of btn.getAttribute('data-sequence').split(',')) await performMove(move, 300, true);
         });
     });
-    document.getElementById('reset-btn').addEventListener('click', () => { if (!isAnimating) { moveHistory = []; updateSolutionLog(); document.getElementById('algo-explanation').style.display = 'none'; createCube(); } });
-    document.getElementById('scramble-btn').addEventListener('click', () => { if (!isAnimating) scramble(); });
-    document.getElementById('solve-algo-btn').addEventListener('click', async () => { if (!isAnimating) await runAlgorithmicSolve(); });
+    document.getElementById('reset-btn').addEventListener('click', () => { if (!isAnimating && !isSolving) { moveHistory = []; updateSolutionLog(); document.getElementById('algo-explanation').style.display = 'none'; createCube(); } });
+    document.getElementById('scramble-btn').addEventListener('click', () => { if (!isAnimating && !isSolving) scramble(); });
+    document.getElementById('solve-algo-btn').addEventListener('click', async () => {
+        // A solve owns the cube until it finishes, including while it waits between phases
+        if (isAnimating || isSolving) return;
+        isSolving = true;
+        try { await runAlgorithmicSolve(); } finally { isSolving = false; }
+    });
 }
 
 async function scramble() {
@@ -268,6 +274,28 @@ async function waitForNextPhase(label = 'Next Phase') {
 
 let solverReady = false;
 
+// G1 = <U, D, L2, R2, F2, B2>: every U/D-face sticker is a U/D colour, and the four
+// middle-slice edges show F/B colours on the F/B faces.
+function isInG1(state) {
+    const ud = c => c === 'U' || c === 'D';
+    const fb = c => c === 'F' || c === 'B';
+    return state.U.every(ud) && state.D.every(ud) &&
+        fb(state.F[3]) && fb(state.F[5]) && fb(state.B[3]) && fb(state.B[5]);
+}
+
+// Number of moves in Kociemba's phase 1: the first point after which the cube is in G1
+// and stays there. Works on a copy of the logical state.
+function findPhaseBoundary(moves) {
+    const saved = cubeState;
+    cubeState = JSON.parse(JSON.stringify(saved));
+    const inG1 = [isInG1(cubeState)];
+    for (const move of moves) { updateLogicalState(move); inG1.push(isInG1(cubeState)); }
+    cubeState = saved;
+    let k = moves.length;
+    while (k > 0 && inG1[k - 1]) k--;
+    return k;
+}
+
 async function runAlgorithmicSolve() {
     const explanation = document.getElementById('algo-explanation');
     const stepName = document.getElementById('step-name');
@@ -321,20 +349,22 @@ async function runAlgorithmicSolve() {
         if (!solution || solution.trim().length === 0) throw new Error("Cube is already solved or no solution found");
 
         const moves = solution.trim().split(' ').filter(m => m.length > 0);
-        const mid = Math.ceil(moves.length / 2);
+        const mid = findPhaseBoundary(moves);
         const phase1 = moves.slice(0, mid);
         const phase2 = moves.slice(mid);
 
         // Phase 1: G₀ → G₁
         await waitForNextPhase('First Phase');
         stepName.innerHTML = `<b>Step:</b> Phase 1 (G\u2080 \u2192 G\u2081)`;
-        stepDesc.innerText = `Found a ${moves.length}-move solution! Phase 1 moves the cube from the full group G\u2080 into the subgroup G\u2081 = \u27e8U, D, L\u00b2, R\u00b2, F\u00b2, B\u00b2\u27e9. This orients all edges and corners correctly, and places the middle-layer edges into the middle slice. All 18 moves (quarter and half turns) are allowed.`;
+        stepDesc.innerText = `Found a ${moves.length}-move solution! Phase 1 moves the cube from the full group G\u2080 into the subgroup G\u2081 = \u27e8U, D, L\u00b2, R\u00b2, F\u00b2, B\u00b2\u27e9. This orients all edges and corners correctly, and places the middle-layer edges into the middle slice. All 18 moves (quarter and half turns) are allowed.` +
+            (phase1.length === 0 ? ` This position is already in G\u2081, so Phase 1 needs no moves.` : ` Here it takes ${phase1.length} move${phase1.length === 1 ? '' : 's'}.`);
         updateSolutionLog(phase1);
         for (const move of phase1) await performMove(move, 800, false);
 
         // Phase 2: G₁ → G₂ = {1}
         stepName.innerHTML = `<b>Step:</b> Phase 2 (G\u2081 \u2192 G\u2082 = {1})`;
-        stepDesc.innerText = "Phase 2 solves from within G\u2081 to the identity G\u2082 = {1}. Only the generators of G\u2081 are used: quarter turns of U and D, and half turns of L, R, F, B. These restricted moves preserve the edge/corner orientations established in Phase 1.";
+        stepDesc.innerText = "Phase 2 solves from within G\u2081 to the identity G\u2082 = {1}. Only the generators of G\u2081 are used: quarter turns of U and D, and half turns of L, R, F, B. These restricted moves preserve the edge/corner orientations established in Phase 1." +
+            (phase2.length === 0 ? " Here Phase 1 already reached the identity, so Phase 2 needs no moves." : ` Here it takes ${phase2.length} move${phase2.length === 1 ? '' : 's'}.`);
         await waitForNextPhase('Second Phase');
         updateSolutionLog(phase2);
         for (const move of phase2) await performMove(move, 800, false);

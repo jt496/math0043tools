@@ -209,7 +209,6 @@ const CayleyGraph = (() => {
             detectedGroup = "S_4";
 
             // Analyze Generators for S4
-            console.log("Analyzing S4 Generators...");
             const genInfos = generators.map(g => {
                 // Handle case where g is not an array (e.g. {p: [...], s: ...} from Cube)
                 const perm = Array.isArray(g) ? g : (g.p && Array.isArray(g.p) ? g.p : g);
@@ -286,7 +285,6 @@ const CayleyGraph = (() => {
                 }
             }
 
-            console.log(`S4 Generator Type: ${type}`);
             classification = { type, genInfos };
         } else if (order === 12) {
             // A4 candidate. Look for subgroup of index 4 -> order 3
@@ -301,14 +299,6 @@ const CayleyGraph = (() => {
         // Construct representation on cosets G/H
         const cosetRep = getCosetRepresentation(elements, H, ctx);
         if (!cosetRep) return null;
-
-        console.log(`Detected ${detectedGroup}`);
-        generators.forEach((gen, i) => {
-            const perm = cosetRep.get(ctx.serialize(gen));
-            if (perm) {
-                console.log(`Generator ${i + 1}: ${permToCycleString(perm)}`);
-            }
-        });
 
         return classification;
     }
@@ -983,7 +973,6 @@ const CayleyGraph = (() => {
     }
 
     function render3DCayleyGraph(parent, elements, multiplicationTable, generators, options = {}, fixedPositions = null, surfaceType = null) {
-        console.log('[render3DCayleyGraph] called — elements:', elements.length, '| generators:', generators.length, '| globalGraph3DContainer:', globalGraph3DContainer, '| globalGraph3DInstance:', !!globalGraph3DInstance);
         if (!window.ForceGraph3D) {
             console.warn("ForceGraph3D not found. Please include 3d-force-graph.js");
             return;
@@ -1033,10 +1022,8 @@ const CayleyGraph = (() => {
         const container = setup3DContainer(parent);
         if (globalGraph3DBackground) globalGraph3DBackground.style.display = 'block';
         container.style.display = 'block';
-        console.log('[render3DCayleyGraph] 3D container:', container, '| offsetWidth:', container.offsetWidth, '| offsetHeight:', container.offsetHeight);
 
         if (!globalGraph3DInstance) {
-            console.log('[render3DCayleyGraph] Creating new ForceGraph3D instance');
             globalGraph3DInstance = ForceGraph3D()(container)
                 .backgroundColor('#0f172a')
                 .nodeLabel('label')
@@ -1049,11 +1036,9 @@ const CayleyGraph = (() => {
                 .linkDirectionalArrowRelPos(1)
                 .nodeResolution(16);
             window.globalGraph3DInstance = globalGraph3DInstance; // Export for debugging
-            console.log('[render3DCayleyGraph] ForceGraph3D instance created:', !!globalGraph3DInstance);
         }
 
         globalGraph3DInstance.graphData({ nodes, links });
-        console.log('[render3DCayleyGraph] graphData set — nodes:', nodes.length, '| links:', links.length);
 
         const scene = globalGraph3DInstance.scene();
         if (globalGraph3DInstance.__customMesh) {
@@ -1223,13 +1208,11 @@ const CayleyGraph = (() => {
                 }
             }
 
-            console.log('[SubgroupBuilder] enterCayleyMode — window.ForceGraph3D:', !!window.ForceGraph3D, '| globalGraph3DContainer:', globalGraph3DContainer, '| cayleyCanvas:', cayleyCanvas);
 
             if (window.ForceGraph3D) {
                 if (cayleyCanvas) cayleyCanvas.style.display = 'none';
                 if (globalGraph3DBackground) globalGraph3DBackground.style.display = 'block';
                 if (globalGraph3DContainer) globalGraph3DContainer.style.display = 'block';
-                console.log('[SubgroupBuilder] 3D mode: hiding cayleyCanvas, showing 3D container (if exists)');
             } else if (cayleyCanvas) {
                 // Move canvas to body so it covers the full viewport, including behind the panel
                 document.body.appendChild(cayleyCanvas);
@@ -1248,7 +1231,7 @@ const CayleyGraph = (() => {
                 cayleyCanvas.addEventListener('mousedown', handleMouseDown);
                 window.addEventListener('mousemove', handleMouseMove);
                 window.addEventListener('mouseup', handleMouseUp);
-                console.log('[SubgroupBuilder] 2D fallback mode: cayleyCanvas sized to', cayleyCanvas.width, 'x', cayleyCanvas.height);
+                window.addEventListener('resize', handleResize);
             }
 
             if (orderDisplay) orderDisplay.style.display = 'block';
@@ -1316,6 +1299,7 @@ const CayleyGraph = (() => {
                 cayleyCanvas.removeEventListener('mousedown', handleMouseDown);
                 window.removeEventListener('mousemove', handleMouseMove);
                 window.removeEventListener('mouseup', handleMouseUp);
+                window.removeEventListener('resize', handleResize);
                 cayleyCanvas.style.cursor = '';
                 // Move canvas back to its original container
                 cayleyCanvas.style.position = '';
@@ -1460,15 +1444,12 @@ const CayleyGraph = (() => {
                 return permToCycleString(p);
             };
 
-            console.log('[SubgroupBuilder] draw() — ForceGraph3D available:', !!window.ForceGraph3D, '| elements:', currentElements.length, '| generators:', currentGenObjs.length);
             if (window.ForceGraph3D) {
-                console.log('[SubgroupBuilder] → calling render3DCayleyGraph, canvasContainer:', canvasContainer);
                 render3DCayleyGraph(canvasContainer, currentElements, currentMultiplicationTable, currentGenObjs, {
                     formatLabel: formatFn,
                     nodeColors: currentOptions ? currentOptions.nodeColors : null
                 });
             } else if (cayleyCanvas) {
-                console.log('[SubgroupBuilder] → falling back to 2D renderCayleyGraph');
                 renderCayleyGraph(cayleyCanvas, currentElements, currentMultiplicationTable, selectedLabels, selectedColors, formatFn, currentPositions, transform);
             }
         }
@@ -1477,18 +1458,9 @@ const CayleyGraph = (() => {
             const generators = getButtonGenerators();
 
             const selectedGens = [];
-            console.log("--- Rebuilding Group ---");
             for (const i of selectedSet) {
                 const gen = generators[i];
                 selectedGens.push(gen.permutation);
-
-                let genStr = "";
-                if (Array.isArray(gen.permutation)) {
-                    genStr = permToCycleString(gen.permutation);
-                } else {
-                    genStr = JSON.stringify(gen.permutation);
-                }
-                console.log(`Generator ${gen.label || i}: ${genStr}`);
             }
 
             currentGenObjs = Array.from(selectedSet).map(i => {
@@ -1516,9 +1488,6 @@ const CayleyGraph = (() => {
             // Pre-compute symbolic labels if not explicitly opting out or if we want it by default
             // For Subgroup Builder, symbolic labels are generally preferred
             currentSymbolicLabels = getSymbolicLabels(elements, multiplicationTable, currentGenObjs);
-
-            // Analyze Group Structure (before layout)
-            const analysis = detectS4A4(elements, selectedGens, currentOptions);
 
             // Layout
             const W = cayleyCanvas.width;

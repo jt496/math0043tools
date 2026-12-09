@@ -513,7 +513,7 @@ function switchPolyhedron(showOcta) {
 }
 
 function performRotation(axisVector, angleDegrees) {
-    if (isAnimating || isReflecting) return;
+    if (isAnimating || isReflecting || isInverting) return;
 
     const angle = THREE.MathUtils.degToRad(angleDegrees);
     const rotationMatrix = new THREE.Matrix4();
@@ -524,7 +524,7 @@ function performRotation(axisVector, angleDegrees) {
 }
 
 function performReflection(planeIndex) {
-    if (isAnimating || isReflecting) return;
+    if (isAnimating || isReflecting || isInverting) return;
 
     const normal = MIRROR_PLANES[planeIndex].normal.clone();
 
@@ -711,8 +711,8 @@ function setupUI() {
     // Rotation buttons
     document.querySelectorAll('.btn[data-axis]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const axisName = e.target.dataset.axis;
-            const angle = parseFloat(e.target.dataset.angle);
+            const axisName = btn.dataset.axis;
+            const angle = parseFloat(btn.dataset.angle);
             let axis = new THREE.Vector3();
 
             switch (axisName) {
@@ -737,7 +737,7 @@ function setupUI() {
     // Reflection buttons
     document.querySelectorAll('.btn[data-reflection]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const idx = parseInt(e.target.dataset.reflection);
+            const idx = parseInt(btn.dataset.reflection);
             performReflection(idx);
         });
     });
@@ -806,7 +806,7 @@ function setupUI() {
     // Toggle mirror planes individually
     document.querySelectorAll('.mirror-toggle').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const planeIdx = parseInt(e.target.dataset.plane);
+            const planeIdx = parseInt(btn.dataset.plane);
             const plane = mirrorPlanes[planeIdx];
             plane.visible = !plane.visible;
 
@@ -935,7 +935,7 @@ function updatePermutationDisplay() {
 
 function updateOrientationDisplay() {
     const text = document.getElementById('orientation-text');
-    if (orientation === 1) {
+    if (targetMatrix.determinant() > 0) {
         text.textContent = 'Orientation: +1';
         text.style.color = '#69f0ae';
     } else {

@@ -328,8 +328,13 @@ function applyReflection(axisIndex) {
 }
 
 function startAnimation(axis, angle) {
-    if (isAnimating) animStartQuat.copy(polygonGroup.quaternion);
-    else animStartQuat.copy(polygonGroup.quaternion);
+    // If already animating, finish that move first so the next one
+    // starts from a symmetry position
+    if (isAnimating) {
+        const finishQ = new THREE.Quaternion().setFromAxisAngle(animAxis, animTargetAngle);
+        polygonGroup.quaternion.copy(animStartQuat).premultiply(finishQ);
+    }
+    animStartQuat.copy(polygonGroup.quaternion);
 
     animAxis.copy(axis);
     animTargetAngle = angle;

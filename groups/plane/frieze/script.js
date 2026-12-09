@@ -77,7 +77,7 @@ const GROUPS = {
             { type: 'id', label: 'e' },
             { type: 'rot', angle: Math.PI, center: [0, 0], label: 'C₂', gen: true }
         ],
-        desc: "SPIN: 180° rotations. (Orbifold: 22∞)",
+        desc: "SPINNING HOP: 180° rotations. (Orbifold: 22∞)",
         tokens: [
             { tex: '\\langle\\,' }, { gen: 't', tex: 't' }, { tex: ',\\,' },
             { gen: 'C2', tex: 'C_2' }, { tex: '\\;\\mid\\;' },
@@ -98,7 +98,7 @@ const GROUPS = {
             { type: 'rot', angle: Math.PI, center: [0.25, 0], label: 'C₂' },
             { type: 'glide', angle: 0, center: [0, 0], dist: 0.5, sx: 1, sy: -1, cx: 0, cy: 0, tx: 0.5, ty: 0, label: 'γ' }
         ],
-        desc: "SPINNING SIDLE: Rotations, glides, and vertical reflections. (Orbifold: 22*)",
+        desc: "SPINNING SIDLE: Rotations, glides, and vertical reflections. (Orbifold: 2*∞)",
         tokens: [
             { tex: '\\langle\\,' }, { gen: 'sigma_v', tex: '\\sigma_v' }, { tex: ',\\,' },
             { gen: 'gamma', tex: '\\gamma' }, { tex: '\\;\\mid\\;' },
@@ -139,13 +139,14 @@ const GROUPS = {
             { type: 'refl', angle: 0, center: [0, 0], sx: 1, sy: -1, cx: 0, cy: 0, label: 'σₕ', gen: true },
             { type: 'rot', angle: Math.PI, center: [0, 0], label: 'C₂' }
         ],
-        desc: "SPINNING JUMP: Horizontal and vertical reflections. (Orbifold: *2222)",
+        desc: "SPINNING JUMP: Horizontal and vertical reflections. (Orbifold: *22∞)",
         tokens: [
             { tex: '\\langle\\,' }, { gen: 't', tex: 't' }, { tex: ',\\,' },
             { gen: 'sigma_v', tex: '\\sigma_v' }, { tex: ',\\,' },
             { gen: 'sigma_h', tex: '\\sigma_h' }, { tex: '\\;\\mid\\;' },
             { rel: 'sv2', tex: '\\sigma_v^2' }, { tex: ',\\;' },
             { rel: 'sh2', tex: '\\sigma_h^2' }, { tex: ',\\;' },
+            { rel: 'comm_vh', tex: '(\\sigma_v\\sigma_h)^2' }, { tex: ',\\;' },
             { rel: 'conj_t', tex: '(\\sigma_v t)^2' }, { tex: ',\\;' },
             { rel: 'comms', tex: 't\\sigma_h t^{-1}\\sigma_h' }, { tex: '\\,\\rangle' }
         ],
@@ -153,6 +154,7 @@ const GROUPS = {
         relSeqs: {
             sv2: [{ gen: 'sigma_v' }, { gen: 'sigma_v' }],
             sh2: [{ gen: 'sigma_h' }, { gen: 'sigma_h' }],
+            comm_vh: [{ gen: 'sigma_v' }, { gen: 'sigma_h' }, { gen: 'sigma_v' }, { gen: 'sigma_h' }],
             conj_t: [{ gen: 'sigma_v' }, { gen: 't' }, { gen: 'sigma_v' }, { gen: 't' }],
             comms: [{ gen: 't' }, { gen: 'sigma_h' }, { gen: 't', inv: true }, { gen: 'sigma_h' }]
         }
@@ -544,6 +546,7 @@ function createSymIndicator(sym, shift) {
 async function animateGlobalSymmetry(groupId, specificSymIndex = null, customSym = null) {
     if (isAnimatingSymmetries) return;
     isAnimatingSymmetries = true;
+    setControlsBusy(true);
     const groupDef = GROUPS[groupId];
     updateTiling(groupId);
     const ghostGroup = tilingGroup.clone();
@@ -613,13 +616,24 @@ async function animateGlobalSymmetry(groupId, specificSymIndex = null, customSym
         scene.remove(indicator);
         accumulatedTransform.copy(tilingGroup.matrix);
     }
-    scene.remove(ghostGroup); isAnimatingSymmetries = false; updateTiling(groupId);
+    scene.remove(ghostGroup); isAnimatingSymmetries = false; setControlsBusy(false); updateTiling(groupId);
+}
+
+// While a symmetry is animating, the group selector and Reset are disabled
+// (the symmetry buttons already ignore clicks), so the pattern cannot fall
+// out of step with the dropdown.
+function setControlsBusy(busy) {
+    ['group-select', 'reset-position'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+    });
 }
 
 async function animateRelationSeq(groupId, seq) {
     const groupDef = GROUPS[groupId];
     if (!groupDef) return;
-    for (const step of seq) {
+    // Words are applied right-to-left: the last letter acts first
+    for (const step of [...seq].reverse()) {
         const spec = groupDef.genMap && groupDef.genMap[step.gen];
         if (!spec) continue;
         if (spec.type === 'sym') {

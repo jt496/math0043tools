@@ -141,6 +141,7 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'sigma_v', tex: '\\sigma_v' }, { tex: ',\\,' }, { gen: 'sigma_h', tex: '\\sigma_h' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm12', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: '\\sigma_v^2' }, { tex: ',\\;' },
+            { rel: 'sh2', tex: '\\sigma_h^2' }, { tex: ',\\;' },
             { rel: 'comm_sv_sh', tex: '[\\sigma_v,\\sigma_h]' }, { tex: ',\\;' },
             { rel: 'conjt1', tex: '(\\sigma_v t_1)^2' }, { tex: ',\\;' },
             { rel: 'comm_vt2', tex: '[\\sigma_v,t_2]' }, { tex: ',\\;' },
@@ -151,6 +152,7 @@ const GROUPS = {
         relSeqs: {
             comm12: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'sigma_v' }, { gen: 'sigma_v' }],
+            sh2: [{ gen: 'sigma_h' }, { gen: 'sigma_h' }],
             comm_sv_sh: [{ gen: 'sigma_v' }, { gen: 'sigma_h' }, { gen: 'sigma_v' }, { gen: 'sigma_h' }],
             conjt1: [{ gen: 'sigma_v' }, { gen: 't1' }, { gen: 'sigma_v' }, { gen: 't1' }],
             comm_vt2: [{ gen: 'sigma_v' }, { gen: 't2' }, { gen: 'sigma_v', inv: true }, { gen: 't2', inv: true }],
@@ -173,7 +175,7 @@ const GROUPS = {
             { rel: 's2', tex: '\\sigma^2' }, { tex: ',\\;' },
             { rel: 'conj_gamma', tex: '(\\sigma\\gamma)^2' }, { tex: ',\\;' },
             { rel: 'comm_st2', tex: '[\\sigma,t_2]' }, { tex: ',\\;' },
-            { rel: 'conj_t2', tex: '\\gamma t_2 \\gamma^{-1} t_2 \\rangle' }            
+            { rel: 'conj_t2', tex: '\\gamma t_2 \\gamma^{-1} t_2' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t2: { type: 'trans', which: 'v2' }, sigma: { type: 'sym', idx: 1 }, gamma: { type: 'sym', idx: 3 } },
         relSeqs: {
@@ -195,10 +197,14 @@ const GROUPS = {
         tokens: [
             { tex: '\\langle\\,' }, { gen: 'gamma_v', tex: '\\gamma_v' }, { tex: ',\\,' },
             { gen: 'gamma_h', tex: '\\gamma_h' }, { tex: '\\;\\mid\\;' },
-            { rel: 'cycle', tex: '(\\gamma_v\\gamma_h)^2 \\rangle' }
+            { rel: 'cycle', tex: '(\\gamma_v\\gamma_h)^2' }, { tex: ',\\;' },
+            { rel: 'cycle2', tex: '(\\gamma_v^{-1}\\gamma_h)^2' }, { tex: '\\,\\rangle' }
         ],
         genMap: { gamma_v: { type: 'sym', idx: 1 }, gamma_h: { type: 'sym', idx: 3 } },
-        relSeqs: { cycle: [{ gen: 'gamma_v' }, { gen: 'gamma_h' }, { gen: 'gamma_v' }, { gen: 'gamma_h' }] }
+        relSeqs: {
+            cycle: [{ gen: 'gamma_v' }, { gen: 'gamma_h' }, { gen: 'gamma_v' }, { gen: 'gamma_h' }],
+            cycle2: [{ gen: 'gamma_v', inv: true }, { gen: 'gamma_h' }, { gen: 'gamma_v', inv: true }, { gen: 'gamma_h' }]
+        }
     },
 
     cmm: {
@@ -209,20 +215,26 @@ const GROUPS = {
             { type: 'refl', angle: 0, center: [0, 0], label: 'σₕ', gen: true },
             { type: 'rot', angle: Math.PI, center: [0, 0], label: 'C₂' },
             { type: 'id', pre: T(0.5, 0.4), label: 't', gen: true },
-            { type: 'rot', angle: Math.PI, center: [0.25, 0.2], label: "C₂'" }
+            { type: 'rot', angle: Math.PI, center: [0.25, 0.2], label: "C₂'" },
+            { type: 'glide', angle: Math.PI / 2, center: [0.25, 0], dist: 0.4, label: 'γᵥ' },
+            { type: 'glide', angle: 0, center: [0, 0.2], dist: 0.5, label: 'γₕ' }
         ],
         desc: "Perpendicular reflections in centered lattice. (Orbifold: 2*22)", lattice: "Centered Rectangular",
         tokens: [
             { tex: '\\langle\\,' }, { gen: 't', tex: 't' }, { tex: ',\\,' },
             { gen: 'sigma_v', tex: '\\sigma_v' }, { tex: ',\\,' }, { gen: 'sigma_h', tex: '\\sigma_h' }, { tex: '\\;\\mid\\;' },
             { rel: 'invols', tex: '\\sigma_v^2' }, { tex: ',\\;' },
+            { rel: 'sh2', tex: '\\sigma_h^2' }, { tex: ',\\;' },
             { rel: 'comm_sv_sh', tex: '[\\sigma_v,\\sigma_h]' }, { tex: ',\\;' },
+            { rel: 'comm_t', tex: '[t,\\, \\sigma_v t\\sigma_v]' }, { tex: ',\\;' },
             { rel: 'conj_t', tex: '\\sigma_v t\\sigma_v\\sigma_h t\\sigma_h' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t: { type: 'sym', idx: 4 }, sigma_v: { type: 'sym', idx: 1 }, sigma_h: { type: 'sym', idx: 2 } },
         relSeqs: {
             invols: [{ gen: 'sigma_v' }, { gen: 'sigma_v' }],
+            sh2: [{ gen: 'sigma_h' }, { gen: 'sigma_h' }],
             comm_sv_sh: [{ gen: 'sigma_v' }, { gen: 'sigma_h' }, { gen: 'sigma_v' }, { gen: 'sigma_h' }],
+            comm_t: [{ gen: 't' }, { gen: 'sigma_v' }, { gen: 't' }, { gen: 'sigma_v' }, { gen: 't', inv: true }, { gen: 'sigma_v' }, { gen: 't', inv: true }, { gen: 'sigma_v' }],
             conj_t: [{ gen: 'sigma_v' }, { gen: 't' }, { gen: 'sigma_v' }, { gen: 'sigma_h' }, { gen: 't' }, { gen: 'sigma_h' }]
         }
     },
@@ -239,15 +251,15 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C4', tex: 'C_4' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'C4_4', tex: 'C_4^4' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_4 t_1 C_4^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_4 t_2 C_4^{-1}t_1^{-1}' }, { tex: '\\,\\rangle' }
+            { rel: 'conjt1', tex: 'C_4 t_1 C_4^{-1}t_2^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_4 t_2 C_4^{-1}t_1' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t1: { type: 'trans', which: 'v1' }, t2: { type: 'trans', which: 'v2' }, C4: { type: 'sym', idx: 1 } },
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             C4_4: [{ gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }],
-            conjt1: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2' }],
-            conjt2: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1', inv: true }]
+            conjt1: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2', inv: true }],
+            conjt2: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1' }]
         }
     },
     p4m: {
@@ -263,8 +275,8 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C4', tex: 'C_4' }, { tex: ',\\,' }, { gen: 'sigma', tex: '\\sigma' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: 'C_4^4' }, { tex: ',\\;' },
-            { rel: 'conjt1_C4', tex: 'C_4 t_1 C_4^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2_C4', tex: 'C_4 t_2 C_4^{-1}t_1^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt1_C4', tex: 'C_4 t_1 C_4^{-1}t_2^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt2_C4', tex: 'C_4 t_2 C_4^{-1}t_1' }, { tex: ',\\;' },
             { rel: 'comm_s_t1', tex: '[\\sigma,t_1]' }, { tex: ',\\;' },
             { rel: 'conj_t2_s', tex: '(\\sigma t_2)^2' }, { tex: ',\\;' },
             { rel: 'conj_C4_s', tex: '(\\sigma C_4)^2' }, { tex: '\\,\\rangle' }
@@ -273,8 +285,8 @@ const GROUPS = {
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }],
-            conjt1_C4: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2' }],
-            conjt2_C4: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1', inv: true }],
+            conjt1_C4: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2', inv: true }],
+            conjt2_C4: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1' }],
             comm_s_t1: [{ gen: 'sigma' }, { gen: 't1' }, { gen: 'sigma' }, { gen: 't1', inv: true }],
             conj_t2_s: [{ gen: 'sigma' }, { gen: 't2' }, { gen: 'sigma' }, { gen: 't2' }],
             conj_C4_s: [{ gen: 'sigma' }, { gen: 'C4' }, { gen: 'sigma' }, { gen: 'C4' }]
@@ -293,21 +305,21 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C4', tex: 'C_4' }, { tex: ',\\,' }, { gen: 'sigma', tex: '\\sigma' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: 'C_4^4' }, { tex: ',\\;' },
-            { rel: 'conjt1_C4', tex: 'C_4 t_1 C_4^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2_C4', tex: 'C_4 t_2 C_4^{-1}t_1^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt1_C4', tex: 'C_4 t_1 C_4^{-1}t_2^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt2_C4', tex: 'C_4 t_2 C_4^{-1}t_1' }, { tex: ',\\;' },
             { rel: 'conjt1_s', tex: '\\sigma t_1\\sigma t_2^{-1}' }, { tex: ',\\;' },
             { rel: 'conjt2_s', tex: '\\sigma t_2\\sigma t_1^{-1}' }, { tex: ',\\;' },
-            { rel: 'conj_C4_s', tex: '\\sigma C_4\\sigma C_4 t_2' }, { tex: '\\,\\rangle' }
+            { rel: 'conj_C4_s', tex: '\\sigma C_4\\sigma C_4 t_1' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t1: { type: 'trans', which: 'v1' }, t2: { type: 'trans', which: 'v2' }, C4: { type: 'sym', idx: 1 }, sigma: { type: 'sym', idx: 4 } },
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }, { gen: 'C4' }],
-            conjt1_C4: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2' }],
-            conjt2_C4: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1', inv: true }],
+            conjt1_C4: [{ gen: 'C4' }, { gen: 't1' }, { gen: 'C4', inv: true }, { gen: 't2', inv: true }],
+            conjt2_C4: [{ gen: 'C4' }, { gen: 't2' }, { gen: 'C4', inv: true }, { gen: 't1' }],
             conjt1_s: [{ gen: 'sigma' }, { gen: 't1' }, { gen: 'sigma' }, { gen: 't2', inv: true }],
             conjt2_s: [{ gen: 'sigma' }, { gen: 't2' }, { gen: 'sigma' }, { gen: 't1', inv: true }],
-            conj_C4_s: [{ gen: 'sigma' }, { gen: 'C4' }, { gen: 'sigma' }, { gen: 'C4' }, { gen: 't2' }]
+            conj_C4_s: [{ gen: 'sigma' }, { gen: 'C4' }, { gen: 'sigma' }, { gen: 'C4' }, { gen: 't1' }]
         }
     },
     p3: {
@@ -322,15 +334,15 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C3', tex: 'C_3' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'C3_3', tex: 'C_3^3' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_2t_1^{-1}' }, { tex: '\\,\\rangle' }
+            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2^{-1}t_1' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_1' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t1: { type: 'trans', which: 'v1' }, t2: { type: 'trans', which: 'v2' }, C3: { type: 'sym', idx: 1 } },
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             C3_3: [{ gen: 'C3' }, { gen: 'C3' }, { gen: 'C3' }],
-            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2' }],
-            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't2' }, { gen: 't1', inv: true }]
+            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2', inv: true }, { gen: 't1' }],
+            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't1' }]
         }
     },
     p3m1: {
@@ -344,8 +356,8 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C3', tex: 'C_3' }, { tex: ',\\,' }, { gen: 'sigma', tex: '\\sigma' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: 'C_3^3' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_2t_1^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2^{-1}t_1' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_1' }, { tex: ',\\;' },
             { rel: 'conjt1_s', tex: '\\sigma t_1\\sigma t_2^{-1}' }, { tex: ',\\;' },
             { rel: 'conjt2_s', tex: '\\sigma t_2\\sigma t_1^{-1}' }, { tex: ',\\;' },
             { rel: 'conj_C3_s', tex: '(\\sigma C_3)^2' }, { tex: '\\,\\rangle' }
@@ -354,8 +366,8 @@ const GROUPS = {
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'C3' }, { gen: 'C3' }, { gen: 'C3' }],
-            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2' }],
-            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't2' }, { gen: 't1', inv: true }],
+            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2', inv: true }, { gen: 't1' }],
+            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't1' }],
             conjt1_s: [{ gen: 'sigma' }, { gen: 't1' }, { gen: 'sigma' }, { gen: 't2', inv: true }],
             conjt2_s: [{ gen: 'sigma' }, { gen: 't2' }, { gen: 'sigma' }, { gen: 't1', inv: true }],
             conj_C3_s: [{ gen: 'sigma' }, { gen: 'C3' }, { gen: 'sigma' }, { gen: 'C3' }]
@@ -373,8 +385,8 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C3', tex: 'C_3' }, { tex: ',\\,' }, { gen: 'sigma', tex: '\\sigma' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: 'C_3^3' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_2t_1^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt1', tex: 'C_3 t_1 C_3^{-1}t_2^{-1}t_1' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_3 t_2 C_3^{-1}t_1' }, { tex: ',\\;' },
             { rel: 'comm_s_t1', tex: '[\\sigma,t_1]' }, { tex: ',\\;' },
             { rel: 'conj_t2_s', tex: '\\sigma t_2\\sigma t_2 t_1^{-1}' }, { tex: ',\\;' },
             { rel: 'conj_C3_s', tex: '(\\sigma C_3)^2' }, { tex: '\\,\\rangle' }
@@ -383,8 +395,8 @@ const GROUPS = {
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'C3' }, { gen: 'C3' }, { gen: 'C3' }],
-            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2' }],
-            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't2' }, { gen: 't1', inv: true }],
+            conjt1: [{ gen: 'C3' }, { gen: 't1' }, { gen: 'C3', inv: true }, { gen: 't2', inv: true }, { gen: 't1' }],
+            conjt2: [{ gen: 'C3' }, { gen: 't2' }, { gen: 'C3', inv: true }, { gen: 't1' }],
             comm_s_t1: [{ gen: 'sigma' }, { gen: 't1' }, { gen: 'sigma' }, { gen: 't1', inv: true }],
             conj_t2_s: [{ gen: 'sigma' }, { gen: 't2' }, { gen: 'sigma' }, { gen: 't2' }, { gen: 't1', inv: true }],
             conj_C3_s: [{ gen: 'sigma' }, { gen: 'C3' }, { gen: 'sigma' }, { gen: 'C3' }]
@@ -401,15 +413,15 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C6', tex: 'C_6' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'C6_6', tex: 'C_6^6' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_6 t_1 C_6^{-1}t_2t_1^{-1}' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_6 t_2 C_6^{-1}t_1^{-1}' }, { tex: '\\,\\rangle' }
+            { rel: 'conjt1', tex: 'C_6 t_1 C_6^{-1}t_2^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_6 t_2 C_6^{-1}t_2^{-1}t_1' }, { tex: '\\,\\rangle' }
         ],
         genMap: { t1: { type: 'trans', which: 'v1' }, t2: { type: 'trans', which: 'v2' }, C6: { type: 'sym', idx: 1 } },
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             C6_6: [{ gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }],
-            conjt1: [{ gen: 'C6' }, { gen: 't1' }, { gen: 'C6', inv: true }, { gen: 't2' }, { gen: 't1', inv: true }],
-            conjt2: [{ gen: 'C6' }, { gen: 't2' }, { gen: 'C6', inv: true }, { gen: 't1', inv: true }]
+            conjt1: [{ gen: 'C6' }, { gen: 't1' }, { gen: 'C6', inv: true }, { gen: 't2', inv: true }],
+            conjt2: [{ gen: 'C6' }, { gen: 't2' }, { gen: 'C6', inv: true }, { gen: 't2', inv: true }, { gen: 't1' }]
         }
     },
     p6m: {
@@ -425,8 +437,8 @@ const GROUPS = {
             { tex: '\\langle\\,' }, { gen: 't1', tex: 't_1' }, { tex: ',\\,' }, { gen: 't2', tex: 't_2' }, { tex: ',\\,' },
             { gen: 'C6', tex: 'C_6' }, { tex: ',\\,' }, { gen: 'sigma', tex: '\\sigma' }, { tex: '\\;\\mid\\;' },
             { rel: 'comm', tex: '[t_1,t_2]' }, { tex: ',\\;' }, { rel: 'invols', tex: 'C_6^6' }, { tex: ',\\;' },
-            { rel: 'conjt1', tex: 'C_6 t_1 C_6^{-1}t_2t_1^{-1}' }, { tex: ',\\;' },
-            { rel: 'conjt2', tex: 'C_6 t_2 C_6^{-1}t_1^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt1', tex: 'C_6 t_1 C_6^{-1}t_2^{-1}' }, { tex: ',\\;' },
+            { rel: 'conjt2', tex: 'C_6 t_2 C_6^{-1}t_2^{-1}t_1' }, { tex: ',\\;' },
             { rel: 'comm_s_t1', tex: '[\\sigma,t_1]' }, { tex: ',\\;' },
             { rel: 'conj_t2_s', tex: '\\sigma t_2\\sigma t_2 t_1^{-1}' }, { tex: ',\\;' },
             { rel: 'conj_C6_s', tex: '(\\sigma C_6)^2' }, { tex: '\\,\\rangle' }
@@ -435,8 +447,8 @@ const GROUPS = {
         relSeqs: {
             comm: [{ gen: 't1' }, { gen: 't2' }, { gen: 't1', inv: true }, { gen: 't2', inv: true }],
             invols: [{ gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }, { gen: 'C6' }],
-            conjt1: [{ gen: 'C6' }, { gen: 't1' }, { gen: 'C6', inv: true }, { gen: 't2' }, { gen: 't1', inv: true }],
-            conjt2: [{ gen: 'C6' }, { gen: 't2' }, { gen: 'C6', inv: true }, { gen: 't1', inv: true }],
+            conjt1: [{ gen: 'C6' }, { gen: 't1' }, { gen: 'C6', inv: true }, { gen: 't2', inv: true }],
+            conjt2: [{ gen: 'C6' }, { gen: 't2' }, { gen: 'C6', inv: true }, { gen: 't2', inv: true }, { gen: 't1' }],
             comm_s_t1: [{ gen: 'sigma' }, { gen: 't1' }, { gen: 'sigma' }, { gen: 't1', inv: true }],
             conj_t2_s: [{ gen: 'sigma' }, { gen: 't2' }, { gen: 'sigma' }, { gen: 't2' }, { gen: 't1', inv: true }],
             conj_C6_s: [{ gen: 'sigma' }, { gen: 'C6' }, { gen: 'sigma' }, { gen: 'C6' }]
@@ -901,6 +913,7 @@ function createSymIndicator(sym, shift) {
 async function animateGlobalSymmetry(groupId, specificSymIndex = null, customSym = null) {
     if (isAnimatingSymmetries) return;
     isAnimatingSymmetries = true;
+    setControlsBusy(true);
     const groupDef = GROUPS[groupId];
     updateTiling(groupId);
     const ghostGroup = tilingGroup.clone();
@@ -977,13 +990,24 @@ async function animateGlobalSymmetry(groupId, specificSymIndex = null, customSym
         scene.remove(indicator);
         accumulatedTransform.copy(tilingGroup.matrix);
     }
-    scene.remove(ghostGroup); isAnimatingSymmetries = false; updateTiling(groupId);
+    scene.remove(ghostGroup); isAnimatingSymmetries = false; setControlsBusy(false); updateTiling(groupId);
+}
+
+// While a symmetry is animating, the group selector and Reset are disabled
+// (the symmetry buttons already ignore clicks), so the pattern cannot fall
+// out of step with the dropdown.
+function setControlsBusy(busy) {
+    ['group-select', 'reset-position'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+    });
 }
 
 async function animateRelationSeq(groupId, seq) {
     const groupDef = GROUPS[groupId];
     if (!groupDef) return;
-    for (const step of seq) {
+    // Words are applied right-to-left: the last letter acts first
+    for (const step of [...seq].reverse()) {
         const spec = groupDef.genMap && groupDef.genMap[step.gen];
         if (!spec) continue;
         if (spec.type === 'sym') {

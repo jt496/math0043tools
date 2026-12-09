@@ -208,6 +208,8 @@
         { v: 1 / Math.sqrt(3), s: '\\tfrac{1}{\\sqrt{3}}' },
         { v: _i5 / 2, s: '\\tfrac{1}{2\\sqrt{5}}' },
         { v: Math.sqrt(3) / 6, s: '\\tfrac{\\sqrt{3}}{6}' },
+        { v: Math.sqrt(3) / 4, s: '\\tfrac{\\sqrt{3}}{4}' },
+        { v: Math.sqrt(3) / 12, s: '\\tfrac{\\sqrt{3}}{12}' },
         { v: Math.sqrt(6) / 4, s: '\\tfrac{\\sqrt{6}}{4}' },
         { v: Math.sqrt(6) / 12, s: '\\tfrac{\\sqrt{6}}{12}' },
         { v: Math.sqrt(2) / 4, s: '\\tfrac{\\sqrt{2}}{4}' },
@@ -944,7 +946,7 @@
     REPS.push({
         label: 'S\u2084 \u2014 CH\u2084 vibrational modes (15D)',
         gPreset: 'S4', gOrder: 24, dim: 15, isReducible: true,
-        description: 'The 3N=15 dimensional representation on atomic displacements of methane (CH\u2084, T\u2064 \u2245 S\u2084 symmetry). ',
+        description: 'The 3N=15 dimensional representation on atomic displacements of methane (CH\u2084, T<sub>d</sub> \u2245 S\u2084 symmetry). ',
         // + 'Basis: (x,y,z) for C, H\u2081, H\u2082, H\u2083, H\u2084 in order. '
         // + 'H atoms at vertices of a regular tetrahedron: H\u2081=(1,1,1)/\u221a3, H\u2082=(1,\u22121,\u22121)/\u221a3, H\u2083=(\u22121,1,\u22121)/\u221a3, H\u2084=(\u22121,\u22121,1)/\u221a3. '
         // + 'Generator a\u200a=\u200a\u03c3\u2064 swaps H\u2081\u2194H\u2082 (reflection through y+z=0); '
@@ -1008,7 +1010,7 @@
     REPS.push({
         label: 'O\u2095 \u2014 Eg (2D)',
         gPreset: 'Oh', gOrder: 48, dim: 2,
-        description: 'Two-dimensional gerade irrep. Spanned by d\u1d63\u00b2 and d\u1d64\u00b2\u207b\u1d65\u00b2 orbitals; forms the upper e\u1d67 set in crystal field splitting.',
+        description: 'Two-dimensional gerade irrep. Spanned by d<sub>z\u00b2</sub> and d<sub>x\u00b2\u2212y\u00b2</sub> orbitals; forms the upper e<sub>g</sub> set in crystal field splitting.',
         genMatrices: {
             a: [[R(1), R(0)], [R(0), R(-1)]],
             b: [[R(-0.5), R(sq3)], [R(sq3), R(0.5)]],
@@ -1018,7 +1020,7 @@
     REPS.push({
         label: 'O\u2095 \u2014 T\u2081g (3D)',
         gPreset: 'Oh', gOrder: 48, dim: 3,
-        description: 'Three-dimensional gerade irrep. Transforms as the rotations (R\u1d63, R\u1d67, R\u1d68).',
+        description: 'Three-dimensional gerade irrep. Transforms as the rotations (R<sub>x</sub>, R<sub>y</sub>, R<sub>z</sub>).',
         genMatrices: {
             a: [[R(0), R(-1), R(0)], [R(-1), R(0), R(0)], [R(0), R(0), R(-1)]],
             b: [[R(1), R(1), R(1)], [R(-1), R(0), R(0)], [R(0), R(-1), R(0)]],
@@ -1028,7 +1030,7 @@
     REPS.push({
         label: 'O\u2095 \u2014 T\u2082g (3D)',
         gPreset: 'Oh', gOrder: 48, dim: 3,
-        description: 'Three-dimensional gerade irrep. Spanned by (d\u1d4f\u1d67, d\u1d4f\u1d68, d\u1d67\u1d68); forms the lower t\u2082\u1d67 set in crystal field splitting.',
+        description: 'Three-dimensional gerade irrep. Spanned by (d<sub>xy</sub>, d<sub>xz</sub>, d<sub>yz</sub>); forms the lower t<sub>2g</sub> set in crystal field splitting.',
         genMatrices: {
             a: [[R(0), R(1), R(0)], [R(1), R(0), R(0)], [R(0), R(0), R(1)]],
             b: [[R(-1), R(-1), R(-1)], [R(1), R(0), R(0)], [R(0), R(1), R(0)]],
@@ -1073,7 +1075,7 @@
     REPS.push({
         label: 'O\u2095 \u2014 D\u207d\u00b2\u207e = Eg \u2295 T\u2082g (5D crystal field)',
         gPreset: 'Oh', gOrder: 48, dim: 5, isReducible: true,
-        description: 'The D\u207d\u00b2\u207e Wigner representation of d-orbitals restricted from SO(3) to O\u2095. Decomposes as the e\u1d67 set (d\u1d63\u00b2, d\u1d64\u00b2\u207b\u1d65\u00b2) \u2295 t\u2082\u1d67 set (d\u1d4f\u1d67, d\u1d4f\u1d68, d\u1d67\u1d68), explaining the crystal field splitting into two energy levels.',
+        description: 'The D\u207d\u00b2\u207e Wigner representation of d-orbitals restricted from SO(3) to O\u2095. Decomposes as the e<sub>g</sub> set (d<sub>z\u00b2</sub>, d<sub>x\u00b2\u2212y\u00b2</sub>) \u2295 t<sub>2g</sub> set (d<sub>xy</sub>, d<sub>xz</sub>, d<sub>yz</sub>), explaining the crystal field splitting into two energy levels.',
         genMatrices: {
             a: [
                 [R(1), R(0), R(0), R(0), R(0)],
@@ -1142,7 +1144,7 @@
                 c: [[R(sign), R(0), R(0)], [R(0), R(sign), R(0)], [R(0), R(0), R(sign)]]
             };
         })();
-        REPS.push({ label: 'I\u2095 \u2014 T\u2081g (3D)', gPreset: 'Ih', gOrder: 120, dim: 3, description: 'Gerade; transforms as (R\u1d63,R\u1d67,R\u1d68). \u03c7(ab)=\u03c6=(1+\u221a5)/2.', displayScale: { a: 5, b: 10 }, genMatrices: makeT1(1) });
+        REPS.push({ label: 'I\u2095 \u2014 T\u2081g (3D)', gPreset: 'Ih', gOrder: 120, dim: 3, description: 'Gerade; transforms as (R<sub>x</sub>, R<sub>y</sub>, R<sub>z</sub>). \u03c7(ab)=\u03c6=(1+\u221a5)/2.', displayScale: { a: 5, b: 10 }, genMatrices: makeT1(1) });
         REPS.push({ label: 'I\u2095 \u2014 T\u2081u (3D)', gPreset: 'Ih', gOrder: 120, dim: 3, description: 'Ungerade; transforms as (x,y,z). IR-active. \u03c7(ab)=\u03c6.', displayScale: { a: 5, b: 10 }, genMatrices: makeT1(-1) });
 
         // T₂g / T₂u  (ρ₂, χ(ab) = 1−φ)

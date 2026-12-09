@@ -639,13 +639,13 @@ function applyReflection(axisIndex) {
 }
 
 function startAnimation(axis, angle) {
-    // If already animating, commit the current state
+    // If already animating, finish that move first so the next one
+    // starts from a symmetry position
     if (isAnimating) {
-        // Snap to current visual state as new start
-        animStartQuat.copy(polygonGroup.quaternion);
-    } else {
-        animStartQuat.copy(polygonGroup.quaternion);
+        const finishQ = new THREE.Quaternion().setFromAxisAngle(animAxis, animTargetAngle);
+        polygonGroup.quaternion.copy(animStartQuat).premultiply(finishQ);
     }
+    animStartQuat.copy(polygonGroup.quaternion);
 
     animAxis.copy(axis);
     animTargetAngle = angle;
@@ -693,6 +693,7 @@ function applyGroupWord() {
             if (word[pos] === '(') {
                 pos++; // skip '('
                 const innerNodes = parseGroup();
+                if (!innerNodes) return null; // error already reported
                 if (pos >= word.length || word[pos] !== ')') {
                     parseError("Matched closing parenthesis not found.");
                     return null;
@@ -763,7 +764,7 @@ function applyGroupWord() {
 
                 let index = 1;
                 if (type === 'reflection') {
-                    index = parseInt(indexStr) || 1;
+                    index = indexStr !== undefined ? parseInt(indexStr) : 1;
                     if (index < 1 || index > currentN) {
                         parseError(`Invalid reflection index: s_${index}. Allowed range is 1 to ${currentN}.`);
                         return null;
@@ -788,6 +789,11 @@ function applyGroupWord() {
 
     const ast = parseGroup();
     if (!ast) return; // Error occurred during parsing
+    if (pos < word.length) {
+        // parseGroup stopped at a ')' that has no matching '('
+        parseError(`Unmatched closing parenthesis at position ${pos}.`);
+        return;
+    }
 
     // Now flatten AST into UI tokens and execution sequence
     function flattenAST(nodes, parentSpan = null) {
@@ -1124,7 +1130,8 @@ window.addEventListener('load', () => {
         const n = currentN;
         const p = [];
         for (let j = 0; j < n; j++) {
-            let dest = (2 * axisIndex - j + 2 * n) % n;
+            // Axis s_{axisIndex+1} is at angle axisIndex*pi/n, so vertex j goes to axisIndex - j
+            let dest = (axisIndex - j + 2 * n) % n;
             p.push(dest + 1);
         }
         return p;

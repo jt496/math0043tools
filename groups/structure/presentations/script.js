@@ -25,7 +25,34 @@
 class CosetEnumerator {
     constructor(generators, relations) {
         this.generators = generators; // Array of chars ['a', 'b']
-        this.relations = relations;   // Array of strings ['aaaa', 'bb', 'abab']
+        // Array of strings ['aaaa', 'bb', 'abab'], freely reduced (aA and Aa cancel):
+        // this does not change the group and the scan relies on it.
+        this.relations = relations.map(rel => {
+            const out = [];
+            for (const ch of rel) {
+                const last = out[out.length - 1];
+                if (last !== undefined && last !== ch && last.toLowerCase() === ch.toLowerCase()) out.pop();
+                else out.push(ch);
+            }
+            return out.join('');
+        });
+
+        // Upper case means "inverse", so generator names must be distinct
+        // lower-case letters and relations may only use them and their inverses.
+        const seenGens = new Set();
+        for (const g of generators) {
+            if (!/^[a-z]$/.test(g) || seenGens.has(g)) {
+                throw new Error(`Invalid generator list: ${generators.join(', ')}`);
+            }
+            seenGens.add(g);
+        }
+        for (const rel of relations) {
+            for (const ch of rel) {
+                if (!seenGens.has(ch.toLowerCase())) {
+                    throw new Error(`Relation "${rel}" uses the symbol "${ch}", which is not a generator.`);
+                }
+            }
+        }
 
         // Map generator char to column index (0..n-1) and inverse (n..2n-1)
         this.genMap = new Map();
@@ -49,6 +76,8 @@ class CosetEnumerator {
         this.mergeQueue = [];
         // Union-find representative array for deleted cosets
         this.representative = [];
+        // Counts table entries filled in and cosets merged (see solve)
+        this.changeCount = 0;
     }
 
     async solve(limit = 5040, onProgress = null) {
@@ -56,13 +85,12 @@ class CosetEnumerator {
         this.addCoset();
         this.canonicalWords[0] = "";
 
-        let tableChanged = true;
         let lastYield = performance.now();
 
-        while (tableChanged) {
-            tableChanged = false;
-
-            // Scan all existing cosets
+        while (true) {
+            // Scan all existing cosets against all relations, noting whether
+            // the pass made any deduction or found any coincidence.
+            const changesBefore = this.changeCount;
             for (let i = 0; i < this.cosetCount; i++) {
                 if (this.table[i] === undefined) continue;
                 for (let rel of this.relations) {
@@ -73,8 +101,12 @@ class CosetEnumerator {
                     this.processMerges();
                 }
             }
+            const stable = this.changeCount === changesBefore;
+            const complete = this.isComplete();
 
-            if (this.isComplete()) return "Finite";
+            // The table is only final once it is complete AND a whole pass over
+            // every live coset and every relation has changed nothing.
+            if (complete && stable) return "Finite";
 
             // Check active cosets against user limit
             let activeCount = 0;
@@ -82,11 +114,14 @@ class CosetEnumerator {
                 if (this.table[i] !== undefined) activeCount++;
             }
 
-            if (onProgress && performance.now() - lastYield > 50) {
-                onProgress(activeCount);
+            if (performance.now() - lastYield > 50) {
+                if (onProgress) onProgress(activeCount);
                 await new Promise(r => setTimeout(r, 0));
                 lastYield = performance.now();
             }
+
+            // Complete but the last pass still changed something: scan again.
+            if (complete) continue;
 
             if (activeCount > limit) return "Limit Reached";
 
@@ -94,16 +129,11 @@ class CosetEnumerator {
             if (this.cosetCount > Math.max(limit * 10, 10000)) return "Limit Reached";
 
             if (!this.defineNextCoset()) {
-                if (this.isComplete()) return "Finite";
-                // If we can't define new coset and not complete, we might be done?
-                // Or we need to loop again?
-                // If defineNextCoset returns false, it means all defined cosets have all transitions defined? 
-                // Yes. So it is complete.
-                return "Finite";
+                // Nothing left to define, yet the table is not complete and the
+                // pass changed nothing: no further progress is possible.
+                if (stable) return "Incomplete";
             }
-            tableChanged = true;
         }
-        return this.isComplete() ? "Finite" : "Incomplete";
     }
 
     addCoset() {
@@ -135,6 +165,7 @@ class CosetEnumerator {
 
         if (this.table[coset][col] === undefined) {
             this.table[coset][col] = nextCoset;
+            this.changeCount++;
 
             // Define inverse
             const invCol = this.getInvCol(col);
@@ -217,6 +248,7 @@ class CosetEnumerator {
         const discard = Math.max(c1, c2);
 
         if (this.table[discard] === undefined || this.table[keep] === undefined) return;
+        this.changeCount++;
 
         // Replace all occurrences of discard with keep in the table
         for (let i = 0; i < this.cosetCount; i++) {
@@ -359,51 +391,139 @@ class CosetEnumerator {
 
 // ── Shared relation-parsing utilities (also used by homomorphisms and representations) ──
 
-function expandRelation(str, knownOrders = null) {
-    let expanded = str.replace(/\s+/g, '');
-    // Handle identity symbols early
-    if (expanded === '1' || expanded === 'e' || expanded === '') return '';
+const MAX_WORD_LENGTH = 20000;
 
-    let changed = true;
-    while (changed) {
-        changed = false;
-        if (expanded.match(/([a-zA-Z])\^(-?\d+)/)) {
-            expanded = expanded.replace(/([a-zA-Z])\^(-?\d+)/g, (_, char, pow) => {
-                let p = parseInt(pow);
-                // Smart Reduction: If we know the order of this generator, reduce the power
-                if (knownOrders && knownOrders.has(char)) {
-                    const n = knownOrders.get(char);
-                    p = ((p % n) + n) % n; // Canonical power in [0, n-1]
-                    if (p > n / 2) p -= n; // Shift to [-n/2, n/2] to minimize word length
-                }
-                if (p === 0) return '';
-                if (p > 0) return char.repeat(p);
-                const invChar = char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase();
-                return invChar.repeat(Math.abs(p));
-            });
-            changed = true;
+function invertWord(word) {
+    return word.split('').reverse().map(c =>
+        c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()
+    ).join('');
+}
+
+/**
+ * Parse a comma separated list of generator names.
+ * Each generator must be a single lower-case letter (upper case denotes the
+ * inverse, and e denotes the identity). Throws an Error with a readable
+ * message if the list is not valid.
+ */
+function parseGenerators(gensStr) {
+    const tokens = gensStr.split(',').map(s => s.trim()).filter(s => s.length > 0);
+    if (tokens.length === 0) throw new Error('Enter at least one generator.');
+    const generators = [];
+    for (const tok of tokens) {
+        if (/^[A-Z]$/.test(tok)) {
+            throw new Error(`Generator "${tok}" is upper case. Use lower-case letters for generators: an upper-case letter means the inverse (${tok} = ${tok.toLowerCase()}^-1).`);
         }
-        if (expanded.match(/\(([^()]+)\)\^(-?\d+)/)) {
-            expanded = expanded.replace(/\(([^()]+)\)\^(-?\d+)/g, (_, content, pow) => {
-                const p = parseInt(pow);
-                if (p >= 0) return content.repeat(p);
-                const invContent = content.split('').reverse().map(c =>
-                    c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()
-                ).join('');
-                return invContent.repeat(Math.abs(p));
-            });
-            changed = true;
+        if (!/^[a-z]$/.test(tok)) {
+            throw new Error(`"${tok}" is not a valid generator. Each generator must be a single lower-case letter.`);
         }
-        if (expanded.match(/\[([^,]+),([^\]]+)\]/)) {
-            expanded = expanded.replace(/\[([^,]+),([^\]]+)\]/g, (_, A, B) =>
-                `(${A}${B}(${A})^-1(${B})^-1)`
-            );
-            changed = true;
+        if (tok === 'e') {
+            throw new Error('The letter e is reserved for the identity and cannot be used as a generator.');
         }
+        if (generators.includes(tok)) {
+            throw new Error(`Generator "${tok}" is listed more than once.`);
+        }
+        generators.push(tok);
     }
-    // Final cleanup of identity symbols if they appeared during expansion
-    expanded = expanded.replace(/[()]/g, '').replace(/1|e/g, '');
-    return expanded;
+    return generators;
+}
+
+/**
+ * Expand a word such as "(ab)^3", "a^-1", "a^(-2)" or "[[a,b],a]" into a plain
+ * string of generator letters (upper case = inverse).
+ *
+ *   word     := factor*
+ *   factor   := atom ( '^' exponent )*
+ *   atom     := letter | '(' word ')' | '[' word ',' word ']' | '1' | 'e'
+ *   exponent := integer | '(' integer ')'
+ *
+ * If `generators` is given, every letter must be one of those generators (or
+ * its upper-case inverse). Throws an Error on malformed input.
+ */
+function expandRelation(str, knownOrders = null, generators = null) {
+    const src = str.replace(/\s+/g, '');
+    let pos = 0;
+
+    const fail = (msg) => { throw new Error(`${msg} in "${str.trim()}".`); };
+    const check = (w) => { if (w.length > MAX_WORD_LENGTH) fail('Word is too long'); return w; };
+
+    function parseExponent() {
+        let paren = false;
+        if (src[pos] === '(') { paren = true; pos++; }
+        const m = /^-?\d+/.exec(src.slice(pos));
+        if (!m) fail('Expected a whole number after "^"');
+        pos += m[0].length;
+        if (paren) {
+            if (src[pos] !== ')') fail('Missing ")" after exponent');
+            pos++;
+        }
+        const p = parseInt(m[0], 10);
+        if (Math.abs(p) > MAX_WORD_LENGTH) fail('Exponent is too large');
+        return p;
+    }
+
+    function power(word, p) {
+        if (p === 0 || word === '') return '';
+        if (word.length * Math.abs(p) > MAX_WORD_LENGTH) fail('Word is too long');
+        return (p > 0 ? word : invertWord(word)).repeat(Math.abs(p));
+    }
+
+    function parseFactor() {
+        const ch = src[pos];
+        let word;
+        let singleLetter = null;
+        if (ch === '(') {
+            pos++;
+            word = parseWord();
+            if (src[pos] !== ')') fail('Missing ")"');
+            pos++;
+        } else if (ch === '[') {
+            pos++;
+            const A = parseWord();
+            if (src[pos] !== ',') fail('A commutator must have the form [x,y]');
+            pos++;
+            const B = parseWord();
+            if (src[pos] !== ']') fail('Missing "]"');
+            pos++;
+            word = check(A + B + invertWord(A) + invertWord(B));
+        } else if (ch === '1' || ch === 'e') {
+            pos++;
+            word = '';
+        } else if (/[a-zA-Z]/.test(ch)) {
+            if (generators && !generators.includes(ch.toLowerCase())) {
+                fail(`"${ch}" is not one of the generators (${generators.join(', ')})`);
+            }
+            pos++;
+            word = ch;
+            singleLetter = ch;
+        } else {
+            fail(`Unexpected symbol "${ch}"`);
+        }
+        while (src[pos] === '^') {
+            pos++;
+            let p = parseExponent();
+            // Smart Reduction: If we know the order of this generator, reduce the power
+            if (singleLetter !== null && knownOrders && knownOrders.has(singleLetter)) {
+                const n = knownOrders.get(singleLetter);
+                p = ((p % n) + n) % n; // Canonical power in [0, n-1]
+                if (p > n / 2) p -= n; // Shift to [-n/2, n/2] to minimize word length
+            }
+            word = power(word, p);
+            singleLetter = null;
+        }
+        return word;
+    }
+
+    function parseWord() {
+        let word = '';
+        while (pos < src.length && src[pos] !== ')' && src[pos] !== ']' && src[pos] !== ',') {
+            word = check(word + parseFactor());
+        }
+        return word;
+    }
+
+    const result = parseWord();
+    if (pos < src.length) fail(`Unexpected "${src[pos]}"`);
+    return result;
 }
 
 function parseRelations(relsStr) {
@@ -441,12 +561,15 @@ function parseRelations(relsStr) {
     return out;
 }
 
-function relToWord(rel, knownOrders = null) {
+function relToWord(rel, knownOrders = null, generators = null) {
     if (rel.includes('=')) {
         const parts = rel.split('=');
         // Now parseRelations handles multiple =, so we only expect 2 parts here
-        const lhs = expandRelation(parts[0].trim(), knownOrders);
-        const rhs = expandRelation(parts[1].trim(), knownOrders);
+        if (parts.length !== 2 || parts[0].trim() === '' || parts[1].trim() === '') {
+            throw new Error(`Each side of "=" must be a word in "${rel.trim()}".`);
+        }
+        const lhs = expandRelation(parts[0].trim(), knownOrders, generators);
+        const rhs = expandRelation(parts[1].trim(), knownOrders, generators);
 
         if (rhs === '') return lhs;
         if (lhs === '') {
@@ -454,12 +577,47 @@ function relToWord(rel, knownOrders = null) {
             return rhs;
         }
 
-        const invRhs = rhs.split('').reverse().map(c =>
-            c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()
-        ).join('');
-        return lhs + invRhs;
+        return lhs + invertWord(rhs);
     }
-    return expandRelation(rel, knownOrders);
+    return expandRelation(rel, knownOrders, generators);
+}
+
+/**
+ * Parse the generator and relation inputs of a presentation.
+ * Returns { generators, relations, parsedRels } or throws an Error with a
+ * readable message if either input is not valid.
+ */
+function parsePresentation(gensStr, relsStr) {
+    const generators = parseGenerators(gensStr);
+    const relations = parseRelations(relsStr);
+
+    // --- Smart Power Reduction (Two-Pass Parsing) ---
+    const knownOrders = new Map();
+    // Pass 1: Find pure power relations g^n = 1 or g^n = e
+    relations.forEach(rel => {
+        const trimmed = rel.replace(/\s+/g, '');
+        const parts = trimmed.split('=');
+        const power = (parts.length === 2 && (parts[1] === '1' || parts[1] === 'e')) ? parts[0] : trimmed;
+        const match = power.match(/^([a-zA-Z])\^(\d+)$/);
+        if (match) {
+            const order = parseInt(match[2]);
+            if (order > 0) knownOrders.set(match[1], order);
+        }
+    });
+
+    const parsedRels = relations.map(rel => {
+        const word = relToWord(rel, knownOrders, generators);
+        // If the relation was simplified to identity (empty string), but it wasn't
+        // originally empty/identity, it means we likely simplified a full defining relation
+        // like r^50 = 1. In this case, we MUST keep the full expansion for Todd-Coxeter to work.
+        if (word === "") {
+            const expanded = relToWord(rel, null, generators);
+            if (expanded !== "") return expanded;
+        }
+        return word;
+    });
+
+    return { generators, relations, parsedRels };
 }
 
 /**
@@ -526,28 +684,56 @@ function getDihedralCanonical(table, size, generators) {
 
 // ── Definite infinity detection ───────────────────────────────────────────────
 
-/** Rank of an integer matrix treated as a ℚ-matrix (Gaussian elimination). */
-function matrixRankOverQ(rows, cols) {
-    if (rows.length === 0 || cols === 0) return 0;
-    const m = rows.map(r => r.slice());
+/**
+ * Exact integer row reduction (Euclidean algorithm on each column).
+ * Returns the pivots of the resulting echelon form; their number is the rank.
+ */
+function integerEchelonPivots(rows, cols) {
+    const m = rows.map(r => r.map(x => BigInt(x)));
+    const abs = (x) => (x < 0n ? -x : x);
+    const pivots = [];
     let rank = 0;
-    for (let col = 0; col < cols; col++) {
-        let pivotRow = -1;
-        for (let row = rank; row < m.length; row++) {
-            if (m[row][col] !== 0) { pivotRow = row; break; }
-        }
-        if (pivotRow === -1) continue;
-        [m[rank], m[pivotRow]] = [m[pivotRow], m[rank]];
-        const pivot = m[rank][col];
-        for (let row = 0; row < m.length; row++) {
-            if (row !== rank && m[row][col] !== 0) {
-                const f = m[row][col] / pivot;
-                for (let c = 0; c < cols; c++) m[row][c] -= f * m[rank][c];
+    for (let col = 0; col < cols && rank < m.length; col++) {
+        while (true) {
+            // Row (at or below `rank`) with the smallest non-zero entry in this column
+            let best = -1;
+            for (let row = rank; row < m.length; row++) {
+                if (m[row][col] !== 0n && (best === -1 || abs(m[row][col]) < abs(m[best][col]))) best = row;
+            }
+            if (best === -1) break;
+            [m[rank], m[best]] = [m[best], m[rank]];
+            let done = true;
+            for (let row = rank + 1; row < m.length; row++) {
+                if (m[row][col] === 0n) continue;
+                const q = m[row][col] / m[rank][col];
+                for (let c = col; c < cols; c++) m[row][c] -= q * m[rank][c];
+                if (m[row][col] !== 0n) done = false;
+            }
+            if (done) {
+                pivots.push(abs(m[rank][col]));
+                rank++;
+                break;
             }
         }
-        rank++;
     }
-    return rank;
+    return pivots;
+}
+
+/** Rank of an integer matrix treated as a ℚ-matrix (exact arithmetic). */
+function matrixRankOverQ(rows, cols) {
+    if (rows.length === 0 || cols === 0) return 0;
+    return integerEchelonPivots(rows, cols).length;
+}
+
+/**
+ * True if the abelianisation ℤⁿ / (row lattice) is certainly non-trivial:
+ * either the rows have rank < n (infinite quotient) or the lattice has index > 1.
+ */
+function abelianisationIsNonTrivial(rows, cols) {
+    if (cols === 0) return false;
+    const pivots = integerEchelonPivots(rows, cols);
+    if (pivots.length < cols) return true;
+    return pivots.some(p => p !== 1n);
 }
 
 /**
@@ -558,9 +744,10 @@ function matrixRankOverQ(rows, cols) {
  * present a non-trivial group, the whole group is a non-trivial free
  * product and therefore infinite.
  *
- * A component is "definitely non-trivial" if it has ≥ 1 generator and
- * none of its relations is a length-1 word (which would trivialise that
- * generator immediately).
+ * A component is only counted as non-trivial when that is proved: its
+ * abelianisation (computed exactly from the exponent sums of its relators)
+ * must be non-trivial. Components that might be trivial are not counted, so
+ * no "infinite" verdict is given unless it is certain.
  */
 function checkFreeProduct(generators, nonEmptyRels) {
     const n = generators.length;
@@ -608,11 +795,21 @@ function checkFreeProduct(generators, nonEmptyRels) {
         compRels.get(find([...s][0])).push(nonEmptyRels[ri]);
     }
 
-    // A component is non-trivial if it has no length-1 relator (g = e)
+    // A component is proved non-trivial if its abelianisation is non-trivial
     const roots = [...compGens.keys()];
-    const nonTrivialCount = roots.filter(root =>
-        !compRels.get(root).some(w => w.length === 1)
-    ).length;
+    const nonTrivialCount = roots.filter(root => {
+        const gens = compGens.get(root);
+        const rows = compRels.get(root).map(word => {
+            const v = new Array(gens.length).fill(0);
+            for (const ch of word) {
+                const lower = ch.toLowerCase();
+                const idx = gens.indexOf(lower);
+                if (idx !== -1) v[idx] += (ch === lower) ? 1 : -1;
+            }
+            return v;
+        });
+        return abelianisationIsNonTrivial(rows, gens.length);
+    }).length;
     if (nonTrivialCount < 2) return null;
 
     // Build a readable label for each factor
@@ -660,6 +857,11 @@ function checkFreeProduct(generators, nonEmptyRels) {
 function checkDefinitelyInfinite(generators, parsedRels) {
     const n = generators.length;
     if (n === 0) return null;
+
+    // The tests below assume distinct lower-case generator names and relations
+    // that only use them; otherwise nothing can be concluded.
+    if (generators.some(g => !/^[a-z]$/.test(g)) || new Set(generators).size !== n) return null;
+    if (parsedRels.some(w => [...w].some(ch => !generators.includes(ch.toLowerCase())))) return null;
 
     const nonEmpty = parsedRels.filter(w => w.length > 0);
 
@@ -732,7 +934,7 @@ const GROUP_PRESETS = {
     C7C3: { label: 'C\u2087\u22caC\u2083 \u2014 Non-abelian (order 21)', gens: 'a, b', rels: 'a^7, b^3, ba = a^2b' },
     C3C8: { label: 'C\u2083\u22caC\u2088 \u2014 Semidirect (order 24)', gens: 'a, b', rels: 'a^3, b^8, ba = Ab' },
     Dic6: { label: 'Dic\u2086 \u2014 Dicyclic (order 24)', gens: 'a, b', rels: 'a^12, b^2 = a^6, ba = Ab' },
-    C3Q8: { label: 'C\u2083\u22caQ\u2088 \u2014 Semidirect (order 24)', gens: 'a, b, c', rels: 'a^3, b^4, b^2 = c^2, cb = Bc, ba = Ab, ca = Ac' },
+    C3Q8: { label: 'C\u2083\u22caQ\u2088 \u2245 Dic\u2086 \u2014 Semidirect (order 24)', gens: 'a, b, c', rels: 'a^3, b^4, b^2 = c^2, cb = Bc, ba = Ab, ca = Ac' },
     Heis: { label: 'H\u2083 \u2014 Heisenberg (order 27)', gens: 'a, b, c', rels: 'a^3, b^3, c^3, [a,b] = c, [a,c], [b,c]' },
     C9C3: { label: 'C\u2089\u22caC\u2083 \u2014 Semidirect (order 27)', gens: 'a, b', rels: 'a^9, b^3, ba = a^4b' },
     Dic7: { label: 'Dic\u2087 \u2014 Dicyclic (order 28)', gens: 'a, b', rels: 'a^14, b^2 = a^7, ba = Ab' },
@@ -783,44 +985,25 @@ if (analyzeBtn) {
         const relsInput = document.getElementById('relations-input').value;
         const limitInput = 5040;
 
-        const generators = gensInput.split(',').map(s => s.trim().replace(/[^a-zA-Z]/g, '').slice(0, 1)).filter(s => s.length > 0);
+        const showError = (message) => {
+            statusText.textContent = "Error: " + message;
+            statusText.style.color = "#ef4444";
+            statusText.classList.remove('pulsing');
+            orderEl.textContent = "-";
+            window.currentSolver = null;
+            window.currentTable = null;
+            window.currentWords = null;
+        };
 
-        const relations = parseRelations(relsInput);
-
-        // --- Smart Power Reduction (Two-Pass Parsing) ---
-        const knownOrders = new Map();
-        // Pass 1: Find pure power relations g^n = 1 or g^n = e
-        relations.forEach(rel => {
-            const trimmed = rel.replace(/\s+/g, '');
-            const parts = trimmed.split('=');
-            if (parts.length === 2 && (parts[1] === '1' || parts[1] === 'e' || parts[1] === '')) {
-                const match = parts[0].match(/^([a-zA-Z])\^(\d+)$/);
-                if (match) {
-                    const gen = match[1];
-                    const order = parseInt(match[2]);
-                    if (order > 0) knownOrders.set(gen, order);
-                }
-            } else {
-                const match = trimmed.match(/^([a-zA-Z])\^(\d+)$/);
-                if (match) {
-                    const gen = match[1];
-                    const order = parseInt(match[2]);
-                    if (order > 0) knownOrders.set(gen, order);
-                }
-            }
-        });
-
-        const parsedRels = relations.map(rel => {
-            const word = relToWord(rel, knownOrders);
-            // If the relation was simplified to identity (empty string), but it wasn't
-            // originally empty/identity, it means we likely simplified a full defining relation
-            // like r^50 = 1. In this case, we MUST keep the full expansion for Todd-Coxeter to work.
-            if (word === "") {
-                const expanded = relToWord(rel, null);
-                if (expanded !== "") return expanded;
-            }
-            return word;
-        });
+        let generators, parsedRels;
+        try {
+            const parsed = parsePresentation(gensInput, relsInput);
+            generators = parsed.generators;
+            parsedRels = parsed.parsedRels;
+        } catch (e) {
+            showError(e.message);
+            return;
+        }
 
         // Run Algorithm (Async to update UI)
         setTimeout(async () => {
@@ -920,6 +1103,10 @@ if (analyzeBtn) {
             }
         }, 100);
     });
+}
+
+function escapeHtml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function formatWord(word) {
@@ -1065,13 +1252,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // Helper to trace word
             // Returns { final: coset, path: string }
             const trace = (wordStr) => {
-                let expanded = wordStr.replace(/([a-zA-Z])\^(-?\d+)/g, (_, char, pow) => {
-                    const p = parseInt(pow);
-                    if (p >= 0) return char.repeat(p);
-                    const invChar = char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase();
-                    return invChar.repeat(Math.abs(p));
-                });
-                // Also handle inverses A -> a^-1 handled by getCol logic.
+                let expanded;
+                try {
+                    // Same syntax as the relations input (powers, brackets, upper case = inverse)
+                    expanded = expandRelation(wordStr, null, solver.generators);
+                } catch (e) {
+                    return { error: e.message };
+                }
 
                 let curr = 0; // Identity
                 let steps = [`Start at e`];
@@ -1119,8 +1306,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             output += "\n--- Verification Steps ---\n";
-            output += `Word 1 (${w1}):\n  ${r1.steps.join('\n  ')}\n\n`;
-            output += `Word 2 (${w2}):\n  ${r2.steps.join('\n  ')}`;
+            output += `Word 1 (${escapeHtml(w1)}):\n  ${r1.steps.join('\n  ')}\n\n`;
+            output += `Word 2 (${escapeHtml(w2)}):\n  ${r2.steps.join('\n  ')}`;
 
             problemResult.innerHTML = output; // Use innerHTML for styling
             problemResult.style.color = "var(--text-primary)";

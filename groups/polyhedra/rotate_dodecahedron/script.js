@@ -79,27 +79,27 @@ const ACTUAL_CUBES = [
 
 // Rotation Axes
 const FACE_AXES = [
-    [0, 0.8506508, 0.5257311], [0.8506508, 0.5257311, 0], [0.5257311, 0, 0.8506508],
-    [0, 0.8506508, -0.5257311], [0.5257311, 0, -0.8506508], [0.8506508, -0.5257311, 0]
-].map(v => new THREE.Vector3(...v));
+    [0, PHI, 1], [PHI, 1, 0], [1, 0, PHI],
+    [0, PHI, -1], [1, 0, -PHI], [PHI, -1, 0]
+].map(v => new THREE.Vector3(...v).normalize());
 
 const VERTEX_AXES = [
-    [0.5773503, 0.5773503, 0.5773503], [0.5773503, 0.5773503, -0.5773503],
-    [0.5773503, -0.5773503, 0.5773503], [0.5773503, -0.5773503, -0.5773503],
-    [0, 0.3568221, 0.9341724], [0.3568221, 0.9341724, 0], [0.9341724, 0, 0.3568221],
-    [0, 0.3568221, -0.9341724], [0.9341724, 0, -0.3568221], [0.3568221, -0.9341724, 0]
-].map(v => new THREE.Vector3(...v));
+    [1, 1, 1], [1, 1, -1],
+    [1, -1, 1], [1, -1, -1],
+    [0, INV_PHI, PHI], [INV_PHI, PHI, 0], [PHI, 0, INV_PHI],
+    [0, INV_PHI, -PHI], [PHI, 0, -INV_PHI], [INV_PHI, -PHI, 0]
+].map(v => new THREE.Vector3(...v).normalize());
 
 const EDGE_AXES = [
     [1, 0, 0], [0, 1, 0], [0, 0, 1],
     // Orbit of (INV_PHI/2, 1/2, PHI/2)
-    [0.309017, 0.5, 0.809017], [0.309017, 0.5, -0.809017],
-    [0.309017, -0.5, 0.809017], [0.309017, -0.5, -0.809017],
-    [0.809017, 0.309017, 0.5], [0.809017, 0.309017, -0.5],
-    [-0.809017, 0.309017, 0.5], [-0.809017, 0.309017, -0.5],
-    [0.5, 0.809017, 0.309017], [0.5, -0.809017, 0.309017],
-    [-0.5, 0.809017, 0.309017], [-0.5, -0.809017, 0.309017]
-].map(v => new THREE.Vector3(...v));
+    [INV_PHI / 2, 0.5, PHI / 2], [INV_PHI / 2, 0.5, -PHI / 2],
+    [INV_PHI / 2, -0.5, PHI / 2], [INV_PHI / 2, -0.5, -PHI / 2],
+    [PHI / 2, INV_PHI / 2, 0.5], [PHI / 2, INV_PHI / 2, -0.5],
+    [-PHI / 2, INV_PHI / 2, 0.5], [-PHI / 2, INV_PHI / 2, -0.5],
+    [0.5, PHI / 2, INV_PHI / 2], [0.5, -PHI / 2, INV_PHI / 2],
+    [-0.5, PHI / 2, INV_PHI / 2], [-0.5, -PHI / 2, INV_PHI / 2]
+].map(v => new THREE.Vector3(...v).normalize());
 
 // Slider mapping
 function sliderToSpeed(v) {
@@ -507,6 +507,7 @@ function performRotation(axis, angleDegrees) {
     const q = new THREE.Quaternion().setFromAxisAngle(axis.clone().normalize(), THREE.MathUtils.degToRad(angleDegrees));
     targetQuaternion.premultiply(q);
     isAnimating = true;
+    updatePermutationDisplay();
 }
 
 function animate() {

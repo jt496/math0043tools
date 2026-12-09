@@ -185,7 +185,7 @@
             left: 50%;
             width: 1px;
             height: 6px;
-            background: var(--border);
+            background: rgba(255, 255, 255, 0.2);
         }
 
         /* --- shared presentation, matching euler_lagrange / direct_method /
@@ -218,16 +218,18 @@
             line-height: 1.55;
         }
 
-        /* Below three-column width, drop the prose under the plots. */
+        /* On a narrow screen, stack everything: title, then the slider, then
+           the plots directly under it (so the two are on screen together), and
+           the prose last. The sidebar's box is dissolved so that its children
+           can be reordered around the plots. */
         @media (max-width: 1000px) {
             body { flex-direction: column; height: auto; overflow: auto; }
-            #sidebar {
-                width: auto; height: auto; max-height: none;
-                border-right: none;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                box-shadow: none;
-            }
-            #plot-container { height: 88vh; }
+            #sidebar { display: contents; }
+            #sidebar > * { order: 3; margin-left: 20px; margin-right: 20px; }
+            #sidebar > .back-link { order: 0; align-self: flex-start; margin-top: 20px; }
+            #sidebar > h1 { order: 0; }
+            #sidebar > .control-group { order: 1; margin-top: 0; margin-bottom: 12px; }
+            #plot-container { order: 2; height: 62vh; min-height: 340px; }
         }
 
         .readout {
@@ -271,14 +273,14 @@
 
 
         <div class="control-group">
-            <label>
+            <label for="c-slider">
                 <span>Ratio \(c = \ell / 2a\)</span>
                 <span id="c-value-display" style="color: var(--primary); font-size: 1.2rem;">3.00</span>
             </label>
-            <input type="range" id="c-slider" min="0" max="3" step="any" value="1.50" list="snap-points">
+            <input type="range" id="c-slider" min="0" max="3" step="0.01" value="1.50" list="snap-points">
             <datalist id="snap-points">
                 <option value="1.0"></option>
-                <option value="1.5708"></option>
+                <option value="1.57"></option> <!-- the slider stop nearest pi/2 -->
             </datalist>
             <div class="slider-markers">
                 <span class="marker" style="left: 0%;">0</span>
@@ -303,8 +305,9 @@
                 straight line (\(\ell =
                 2a\)).</li>
             <li>Vertical asymptotes occur at all \(\theta = n\pi\) for non-zero integers \(n\).</li>
-            <li>In each interval \((n\pi, (n+1)\pi)\), there is exactly one local extremum point at the non-zero root of
-                \(\tan(\theta) = \theta\).</li>
+            <li>In each interval \((n\pi, (n+1)\pi)\) with \(n \neq 0, -1\), there is exactly one local extremum
+                point, at a root of \(\tan(\theta) = \theta\). On the central branch \((-\pi, \pi)\) the only
+                extremum is the minimum value \(1\) at \(\theta = 0\).</li>
         </ul>
 
         <h3>Physical Interpretation</h3>
@@ -355,17 +358,19 @@
             // Extrema points where x = tan(x) for positive intervals [n*PI, (n+1)*PI]
             const extremaPos = [
                 { n: 0, x: 0, val: 1 }, // interval (-PI, PI), extremum at 0 limit
-                { n: 1, x: 4.493409, val: -4.603338 }, // (PI, 2PI)
-                { n: 2, x: 7.725251, val: 7.822515 }, // (2PI, 3PI)
-                { n: 3, x: 10.904121, val: -10.949944 }, // (3PI, 4PI)
-                { n: 4, x: 14.066193, val: 14.101725 }, // (4PI, 5PI)
-                { n: 5, x: 17.220755, val: -17.249767 } // (5PI, 6PI)
+                { n: 1, x: 4.493409, val: -4.603339 }, // (PI, 2PI)
+                { n: 2, x: 7.725252, val: 7.789706 }, // (2PI, 3PI)
+                { n: 3, x: 10.904122, val: -10.949880 }, // (3PI, 4PI)
+                { n: 4, x: 14.066194, val: 14.101695 }, // (4PI, 5PI)
+                { n: 5, x: 17.220755, val: -17.249766 } // (5PI, 6PI)
             ];
 
             // Interval (-PI, 0) and (0, PI)
             if (c > 1) {
                 let r1 = findRoot(c, 0.001, PI - 0.001);
                 if (r1) { roots.push(r1); roots.push(-r1); } // Even function so roots are symmetric
+            } else if (Math.abs(c - 1) <= eps) {
+                roots.push(0); // c = 1: the straight line, theta = 0 (as a limit)
             }
 
             for (let i = 1; i <= 4; i++) {
@@ -540,8 +545,11 @@
             const sticky = [1.0, Math.PI / 2];
             let c = cRaw;
             let isSticky = false;
+            // 1.00 and 1.57 are the slider stops nearest these; read them as the
+            // exact values. Nothing wider is snapped here, so the arrow keys can
+            // step straight through.
             for (let s of sticky) {
-                if (Math.abs(cRaw - s) < 0.051) {
+                if (Math.abs(cRaw - s) < 0.006) {
                     c = s;
                     isSticky = true;
                     break;
@@ -549,9 +557,6 @@
             }
 
             cValDisplay.textContent = isSticky ? c.toFixed(6) : c.toFixed(2);
-            if (isSticky) {
-                slider.value = c;
-            }
 
             const roots = getSolutions(c);
             numSolDisplay.textContent = roots.length + ' (shown)';
@@ -672,21 +677,25 @@
             }
         }
 
-        slider.addEventListener('input', () => {
-            let c = parseFloat(slider.value);
+        slider.addEventListener('input', updatePlot);
 
-            // Sticky points
-            const sticky = [1.0, Math.PI / 2];
-            const tolerance = 0.05;
-            for (let s of sticky) {
-                if (Math.abs(c - s) < tolerance) {
-                    c = s;
+        // Letting go of a mouse or touch drag a few pixels from a marked value
+        // lands on it. Only a release does this, never the arrow keys, so no
+        // slider stop is out of reach.
+        let pointerDown = false;
+        slider.addEventListener('pointerdown', () => { pointerDown = true; });
+        slider.addEventListener('keydown', () => { pointerDown = false; });
+        slider.addEventListener('change', () => {
+            if (!pointerDown) return;
+            pointerDown = false;
+            const v = parseFloat(slider.value);
+            for (let s of [1.0, Math.PI / 2]) {
+                if (Math.abs(v - s) < 0.025) {
                     slider.value = s.toFixed(2);
+                    updatePlot();
                     break;
                 }
             }
-
-            updatePlot();
         });
 
         // Initialize Plot

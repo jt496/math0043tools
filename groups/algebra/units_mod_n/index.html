@@ -183,7 +183,7 @@
 
     <div class="controls">
       <label for="n">n =</label>
-      <input id="n" type="number" min="2" value="10">
+      <input id="n" type="number" min="2" max="200" value="10" title="n from 2 to 200">
       <button id="build" class="primary">Build ℤ<sub>n</sub><sup>×</sup></button>
       <div style="margin-left:12px;color:var(--muted)">φ(n): <span id="phi">—</span></div>
       <div style="margin-left:auto; color:var(--muted); font-size:14px">Click a table entry to show subgroup generated
@@ -429,7 +429,7 @@
     // Wire up
     document.getElementById('build').addEventListener('click', () => {
       const n = parseInt(document.getElementById('n').value);
-      if (isNaN(n) || n < 2) { alert('Enter integer n≥2'); return }
+      if (isNaN(n) || n < 2 || n > 200) { alert('Enter integer n with 2 ≤ n ≤ 200'); return }
       document.getElementById('units-n-val').textContent = n;
       const elems = units(n);
       document.getElementById('phi').textContent = eulerPhi(n);
@@ -463,7 +463,7 @@
       const components = structInfo.components;
 
       // Display Isomorphism
-      const isoText = components.length === 0 ? 'Z_1' : components.map(c => `C_{${c}}`).join(' \\times ');
+      const isoText = components.length === 0 ? 'C_{1}' : components.map(c => `C_{${c}}`).join(' \\times ');
       const isoDiv = document.getElementById('isomorphism');
       isoDiv.innerHTML = `\\( \\mathbb{Z}_{${n}}^{\\times} \\cong ${isoText} \\)`;
 

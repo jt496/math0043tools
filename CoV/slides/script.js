@@ -313,6 +313,7 @@ function showAllFragments(slideNum) {
             switchStackPlot(showPlotId);
         }
     });
+    if (fragments.length) syncFLCVStep(fragments[0].closest('.slide'));
 }
 
 function hideAllFragments(slideNum) {
@@ -360,6 +361,31 @@ function updateStepHint() {
     }
 }
 
+// Stop every running demo animation (rAF and setInterval). Called when a slide is left,
+// so nothing keeps computing or redrawing behind the slide that is showing.
+function stopSlideAnimations() {
+    if (cycloidAnim) toggleCycloidAnim();
+    if (raceAnimation && !racePaused) toggleRaceStart();          // pauses; Resume continues
+    if (tautAnimation && !tautPaused) toggleTautochroneStart();   // pauses; Resume continues
+    if (helixAnimRunning) { cancelAnimationFrame(helixAnimId); helixAnimRunning = false; }
+    if (sphereAnimRunning) toggleSphereAnim();
+    if (keplerAnimRunning) toggleKeplerAnim();
+    if (twoBodyAnimRunning) toggleTwoBodyAnim();
+    if (threeBodySim && threeBodySim.animRunning) threeBodySim.toggleAnim();
+    if (fourBodySim && fourBodySim.animRunning) fourBodySim.toggleAnim();
+}
+
+// Set the FLCV diagram to the step matching the fragments currently revealed
+// (all of them outside Steps mode, so the diagram then shows its final step).
+function syncFLCVStep(slideEl) {
+    if (!slideEl || !window.gotoFLCVStep) return;
+    const frags = slideEl.querySelectorAll('[data-flcv-step]');
+    if (!frags.length) return;
+    let step = 0;
+    frags.forEach(f => { if (f.classList.contains('visible')) step = Math.max(step, parseInt(f.getAttribute('data-flcv-step'))); });
+    window.gotoFLCVStep(step);
+}
+
 // Navigation
 function showSlide(idOrIndex) {
     // Determine target ID and index
@@ -391,6 +417,9 @@ function showSlide(idOrIndex) {
         if (n > totalSlides) n = totalSlides;
         id = slideOrder[n - 1];
     }
+
+    // Leaving a slide: stop whatever it was animating
+    if (n !== currentSlide) stopSlideAnimations();
 
     document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
     // Try matching by ID first, then fallback to index (legacy compatibility during migration)
@@ -535,8 +564,22 @@ function resetAllSlides() {
 // Keyboard navigation
 document.addEventListener('keydown', (e) => {
     // Ignore shortcuts while typing in form fields or contenteditable elements
+    // Leave browser/OS shortcuts (Ctrl+R, Ctrl+P, Cmd+S, Alt+Left, ...) alone
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
     const active = document.activeElement;
-    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
+    if (active && (active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
+    if (active && active.tagName === 'INPUT') {
+        const type = (active.type || '').toLowerCase();
+        if (type === 'range') {
+            // A focused slider keeps the keys that adjust it; Space / PageDown / PageUp still navigate
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+        } else if (type === 'checkbox' || type === 'radio') {
+            if (e.key === ' ') return; // Space toggles the box
+        } else {
+            return; // typing in a text-like field
+        }
+    }
 
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -560,7 +603,7 @@ document.addEventListener('keydown', (e) => {
     } else if (typeof e.key === 'string' && e.key.toLowerCase() === 'r') {
         // Reset all slides
         e.preventDefault();
-        resetAllSlides();
+        if (confirm('Reset every slide and return to slide 1?')) resetAllSlides();
     } else if (typeof e.key === 'string' && e.key.toLowerCase() === 'g') {
         // Prompt for slide number and jump
         e.preventDefault();
@@ -570,6 +613,13 @@ document.addEventListener('keydown', (e) => {
             if (!isNaN(n)) jumpToSlide(n);
         }
     }
+});
+
+// A slider dragged with the mouse/touch gives focus back afterwards, so the arrow keys
+// (and a presenter's clicker) advance the deck again. A slider focused with Tab keeps focus.
+document.addEventListener('pointerup', (e) => {
+    const t = e.target;
+    if (t && t.tagName === 'INPUT' && t.type === 'range') t.blur();
 });
 
 // Initialize slide content
@@ -601,7 +651,7 @@ function initSlideContent(n) {
         if (slideEl.querySelector('#surfacePlot')) setTimeout(setupSurfaceDemo, 50);
         if (slideEl.querySelector('#soapPlot')) setTimeout(setupSoapBubblePlot, 50);
         if (slideEl.querySelector('#variationPlot')) setTimeout(setupVariationDemo, 50);
-        if (slideEl.querySelector('#flcvPlot')) setTimeout(setupFLCVDemo, 50);
+        if (slideEl.querySelector('#flcvPlot')) setTimeout(() => { setupFLCVDemo(); syncFLCVStep(slideEl); }, 50);
         if (slideEl.querySelector('#shortestPathPlot')) setTimeout(setupShortestPathPlot, 50);
         if (slideEl.querySelector('#dsPlotPlane') || slideEl.querySelector('[data-show-plot="dsPlotPlane"]')) {
             setTimeout(setupDsPlotPlane, 50);
@@ -630,8 +680,12 @@ function initSlideContent(n) {
             // Redraw to reflect current arc visibility
             setTimeout(updateDido, 80);
         }
-        if (slideEl.querySelector('#racePlot')) setTimeout(setupRacePlot, 50);
-        if (slideEl.querySelector('#tautPlot')) setTimeout(setupTautochronePlot, 50);
+        // Race / tautochrone keep their plot and state between visits (a rebuild would
+        // drop the particle traces the race state still points at); Reset rebuilds them.
+        const racePlotEl = slideEl.querySelector('#racePlot');
+        if (racePlotEl && !racePlotEl.data) setTimeout(setupRacePlot, 50);
+        const tautPlotEl = slideEl.querySelector('#tautPlot');
+        if (tautPlotEl && !tautPlotEl.data) setTimeout(setupTautochronePlot, 50);
         if (slideEl.querySelector('#twoBodyPlot')) setTimeout(setupTwoBodyPlot, 50);
         if (slideEl.querySelector('#threeBodyPlot')) setTimeout(setupThreeBodyPlot, 50);
         if (slideEl.querySelector('#fourBodyPlot')) setTimeout(setupFourBodyPlot, 50);
@@ -648,9 +702,9 @@ function setupThreeBodySpeedControl() {
     const slider = document.getElementById('threeBodySpeed');
     const display = document.getElementById('threeBodySpeedValue');
     if (!slider || !display) return;
-    slider.addEventListener('input', () => {
+    slider.oninput = () => {
         display.textContent = parseFloat(slider.value).toFixed(1) + "x";
-    });
+    };
 }
 
 // Setup race controls (gravity slider)
@@ -659,9 +713,9 @@ function setupRaceControls() {
     const display = document.getElementById('gravityValue');
     if (!slider || !display) return;
     display.textContent = parseFloat(slider.value).toFixed(2);
-    slider.addEventListener('input', () => {
+    slider.oninput = () => {
         display.textContent = parseFloat(slider.value).toFixed(2);
-    });
+    };
 }
 
 // Four-Body Speed Control Listener
@@ -669,9 +723,9 @@ function setupFourBodySpeedControl() {
     const slider = document.getElementById('fourBodySpeed');
     const display = document.getElementById('fourBodySpeedValue');
     if (!slider || !display) return;
-    slider.addEventListener('input', () => {
+    slider.oninput = () => {
         display.textContent = parseFloat(slider.value).toFixed(1) + "x";
-    });
+    };
 }
 
 // Two-Body Problem Variables
@@ -731,13 +785,19 @@ class NBodySimulation {
 
         while (container.firstChild) container.removeChild(container.firstChild);
 
+        // Free the previous run's GPU buffers; the renderer (and its WebGL context) is reused
+        this.bodies.forEach(b => {
+            [b.mesh, b.trailMesh].forEach(o => { if (o) { o.geometry.dispose(); o.material.dispose(); } });
+        });
+
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x000000);
 
         const width = container.clientWidth;
         const height = container.clientHeight || 400;
         this.camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        // One renderer per simulation: browsers cap live WebGL contexts (~16 per page)
+        if (!this.renderer) this.renderer = new THREE.WebGLRenderer({ antialias: true });
         this.renderer.setSize(width, height);
         container.appendChild(this.renderer.domElement);
 
@@ -904,7 +964,7 @@ function renderThreeBodyPreset(sim) {
             if (descEl) descEl.innerHTML = 'Stable periodic orbit where all three bodies follow the same path. (<a href="https://arxiv.org/pdf/math/0011268" target="_blank">Chenciner & Montgomery, 2000</a>)';
             sim.simSettings = { subSteps: 20, visualScale: 15.0, totalDt: 0.05, softening: 0.001 };
             sim.camDist = 80; sim.camPhi = Math.PI / 2 - 0.2; sim.camTheta = 0;
-            const x8 = 0.9700436; const y8 = -0.24308753; const vx8 = 0.466203685; const vy8 = 0.43236573;
+            const x8 = 0.97000436; const y8 = -0.24308753; const vx8 = 0.466203685; const vy8 = 0.43236573;
             sim.bodies = [
                 { m: 1, x: new THREE.Vector3(x8, y8, 0), v: new THREE.Vector3(vx8, vy8, 0), color: 0x00d9ff },
                 { m: 1, x: new THREE.Vector3(-x8, -y8, 0), v: new THREE.Vector3(vx8, vy8, 0), color: 0xff6b6b },
@@ -1074,11 +1134,24 @@ function toggleFourBodyAnim() { if (fourBodySim) fourBodySim.toggleAnim(); }
 function resetFourBodyAnim() { if (fourBodySim) fourBodySim.resetAnim(renderFourBodyPreset); }
 
 
+function updateTwoBodyCamera() {
+    if (!twoBodyCamera) return;
+    twoBodyCamera.position.x = t2_dist * Math.sin(t2_phi_rot) * Math.sin(t2_theta_rot);
+    twoBodyCamera.position.y = t2_dist * Math.cos(t2_phi_rot);
+    twoBodyCamera.position.z = t2_dist * Math.sin(t2_phi_rot) * Math.cos(t2_theta_rot);
+    twoBodyCamera.lookAt(0, 0, 0);
+}
+
 function setupTwoBodyPlot() {
     const container = document.getElementById('twoBodyPlot');
     if (!container) return;
 
     while (container.firstChild) container.removeChild(container.firstChild);
+
+    // Free the previous scene's GPU buffers; the renderer (and its WebGL context) is reused
+    [twoBodyM1Mesh, twoBodyM2Mesh, twoBodyCommMesh, twoBodyM1Trail, twoBodyM2Trail].forEach(o => {
+        if (o) { o.geometry.dispose(); o.material.dispose(); }
+    });
 
     twoBodyScene = new THREE.Scene();
     twoBodyScene.background = new THREE.Color(0x0a0a1a);
@@ -1087,48 +1160,46 @@ function setupTwoBodyPlot() {
     const height = container.clientHeight || 400;
     twoBodyCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
 
-    twoBodyRenderer = new THREE.WebGLRenderer({ antialias: true });
+    // Renderer, resize observer and mouse listeners are created once and reused on every visit
+    const firstSetup = !twoBodyRenderer;
+    if (firstSetup) twoBodyRenderer = new THREE.WebGLRenderer({ antialias: true });
     twoBodyRenderer.setSize(width, height);
     container.appendChild(twoBodyRenderer.domElement);
 
-    new ResizeObserver(() => {
-        const w = container.clientWidth;
-        const h = container.clientHeight;
-        twoBodyRenderer.setSize(w, h);
-        twoBodyCamera.aspect = w / h;
-        twoBodyCamera.updateProjectionMatrix();
-    }).observe(container);
+    if (firstSetup) {
+        new ResizeObserver(() => {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (!w || !h) return;
+            twoBodyRenderer.setSize(w, h);
+            twoBodyCamera.aspect = w / h;
+            twoBodyCamera.updateProjectionMatrix();
+            if (!twoBodyAnimRunning) renderTwoBody();
+        }).observe(container);
 
-    container.addEventListener('wheel', (event) => {
-        event.preventDefault();
-        t2_dist += event.deltaY * 0.02;
-        t2_dist = Math.max(10, Math.min(200, t2_dist));
-        updateTwoBodyCamera();
-    });
+        container.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            t2_dist += event.deltaY * 0.02;
+            t2_dist = Math.max(10, Math.min(200, t2_dist));
+            updateTwoBodyCamera();
+        });
 
-    container.addEventListener('mousedown', (e) => {
-        t2_isDragging = true;
-        t2_prevMouse = { x: e.clientX, y: e.clientY };
-    });
+        container.addEventListener('mousedown', (e) => {
+            t2_isDragging = true;
+            t2_prevMouse = { x: e.clientX, y: e.clientY };
+        });
 
-    window.addEventListener('mousemove', (e) => {
-        if (!t2_isDragging) return;
-        const deltaX = e.clientX - t2_prevMouse.x;
-        const deltaY = e.clientY - t2_prevMouse.y;
-        t2_theta_rot -= deltaX * 0.01;
-        t2_phi_rot = Math.max(0.1, Math.min(Math.PI - 0.1, t2_phi_rot + deltaY * 0.01));
-        t2_prevMouse = { x: e.clientX, y: e.clientY };
-        updateTwoBodyCamera();
-    });
+        window.addEventListener('mousemove', (e) => {
+            if (!t2_isDragging) return;
+            const deltaX = e.clientX - t2_prevMouse.x;
+            const deltaY = e.clientY - t2_prevMouse.y;
+            t2_theta_rot -= deltaX * 0.01;
+            t2_phi_rot = Math.max(0.1, Math.min(Math.PI - 0.1, t2_phi_rot + deltaY * 0.01));
+            t2_prevMouse = { x: e.clientX, y: e.clientY };
+            updateTwoBodyCamera();
+        });
 
-    window.addEventListener('mouseup', () => { t2_isDragging = false; });
-
-    function updateTwoBodyCamera() {
-        if (!twoBodyCamera) return;
-        twoBodyCamera.position.x = t2_dist * Math.sin(t2_phi_rot) * Math.sin(t2_theta_rot);
-        twoBodyCamera.position.y = t2_dist * Math.cos(t2_phi_rot);
-        twoBodyCamera.position.z = t2_dist * Math.sin(t2_phi_rot) * Math.cos(t2_theta_rot);
-        twoBodyCamera.lookAt(0, 0, 0);
+        window.addEventListener('mouseup', () => { t2_isDragging = false; });
     }
 
     const amb = new THREE.AmbientLight(0x404040);
@@ -1228,7 +1299,10 @@ function toggleTwoBodyAnim() {
         twoBodyAnimRunning = true;
         const animate = () => {
             if (!twoBodyAnimRunning) return;
-            currentTwoBodyPhase += 0.03;
+            // Equal areas in equal times: r^2 * dtheta/dt = const, so dtheta ∝ 1/r^2
+            // (same orbit as updateTwoBodyObjects: a = 10, e = 0.5; 2.6 keeps the old period)
+            const rNow = 7.5 / (1 + 0.5 * Math.cos(currentTwoBodyPhase));
+            currentTwoBodyPhase += 2.6 / (rNow * rNow);
             updateTwoBodyObjects();
             renderTwoBody();
             twoBodyAnimId = requestAnimationFrame(animate);
@@ -1261,7 +1335,9 @@ function setupArcLengthDemo() {
     function plotCurve(name) {
         const func = curves[name];
         const x = [], y = [];
-        for (let xi = 0; xi <= 1; xi += 0.001) {
+        // integer index: accumulating 0.001 in floating point stops short of x = 1
+        for (let i = 0; i <= 1000; i++) {
+            const xi = i / 1000;
             x.push(xi);
             y.push(func(xi));
         }
@@ -1318,7 +1394,7 @@ function setupSurfaceDemo() {
         catenoid: `$$\\mathbf{r}(z,\\theta) = \\left( z, a\\cosh(z/a)\\cos\\theta, a\\cosh(z/a)\\sin\\theta \\right)$$`,
         helicoid: `$$\\mathbf{r}(u,v) = \\left( v\\cos u, v\\sin u, au \\right)$$`,
         scherk: `$$z = \\ln\\left( \\frac{\\cos y}{\\cos x} \\right)$$`,
-        costa: `$$x + iy = \\frac{1}{2}(-\\zeta(z) + \\pi z), \\quad w = \\frac{1}{4}\\sqrt{2\\pi}\\ln|P(z)-e_1|$$`,
+        costa: `$$\\mathbf{r}(w) = \\mathrm{Re}\\int^{w}\\left( \\tfrac12(1-g^2),\\ \\tfrac{i}{2}(1+g^2),\\ g \\right)\\wp(\\omega)\\,d\\omega, \\quad g = \\frac{2\\sqrt{2\\pi}\\,e_1}{\\wp'(\\omega)}$$`,
         enneper: `$$\\mathbf{r}(u,v) = \\left( u-\\frac{u^3}{3}+uv^2, v-\\frac{v^3}{3}+vu^2, u^2-v^2 \\right)$$`
     };
 
@@ -1534,9 +1610,12 @@ function setupSurfaceDemo() {
             // Costa Surface explicit parameterization
             // Uses Weierstrass zeta and P functions on square lattice {1, i}
             // Parametrization from MathWorld:
-            // x = 0.5 * Re( -zeta(z) + pi*u )
-            // y = 0.5 * Re( -i*zeta(z) + pi*v )
-            // z = 0.25 * sqrt(2*pi) * ln( |P(z) - e1| )
+            // with w = u + i v, D = zeta(w - 1/2) - zeta(w - i/2):
+            // x = 0.5 * Re( -zeta(w) + pi*u + pi^2/(4 e1) + pi/(2 e1) * D )
+            // y = 0.5 * Re( -i*zeta(w) + pi*v + pi^2/(4 e1) - i*pi/(2 e1) * D )
+            // z = 0.25 * sqrt(2*pi) * ln( |P(w) - e1| / |P(w) + e1| )
+            // (This is the Weierstrass representation with f = P, g = 2*sqrt(2*pi)*e1 / P',
+            // which is the form shown under the plot.)
 
             // helper for complex algebra
             const add = (a, b) => ({ r: a.r + b.r, i: a.i + b.i });
@@ -1568,7 +1647,7 @@ function setupSurfaceDemo() {
                 P = div({ r: 1, i: 0 }, z2);
                 Z = div({ r: 1, i: 0 }, z);
 
-                const N = 3; // sum range
+                const N = 8; // sum range (N = 3 left the surface visibly non-minimal)
                 for (let n = -N; n <= N; n++) {
                     for (let m = -N; m <= N; m++) {
                         if (n === 0 && m === 0) continue;
@@ -1620,17 +1699,24 @@ function setupSurfaceDemo() {
                     const valZeta = res.Z;
                     const valP = res.P;
 
-                    // x = 0.5 * Re( -zeta + pi*u )
-                    const x = 0.5 * (-valZeta.r + Math.PI * u);
+                    // D = zeta(w - 1/2) - zeta(w - i/2)
+                    const D = sub(wp_zeta({ r: u - 0.5, i: v }).Z, wp_zeta({ r: u, i: v - 0.5 }).Z);
+                    const k = Math.PI / (2 * e1);
+                    const c0 = Math.PI * Math.PI / (4 * e1);
 
-                    // y = 0.5 * Re( -i*zeta + pi*v )
-                    // -i(Zr + iZi) = Zi - iZr
-                    const y = 0.5 * (valZeta.i + Math.PI * v);
+                    // x = 0.5 * Re( -zeta + pi*u + c0 + k*D )
+                    const x = 0.5 * (-valZeta.r + Math.PI * u + c0 + k * D.r);
 
-                    // z = C * ln |P - e1|
+                    // y = 0.5 * Re( -i*zeta + pi*v + c0 - i*k*D )
+                    // Re(-i(a + ib)) = b
+                    const y = 0.5 * (valZeta.i + Math.PI * v + c0 + k * D.i);
+
+                    // z = C * ln( |P - e1| / |P + e1| )
                     const diffP = sub(valP, { r: e1, i: 0 });
+                    const sumP = add(valP, { r: e1, i: 0 });
                     const modP = Math.sqrt(diffP.r * diffP.r + diffP.i * diffP.i);
-                    const z = factorZ * Math.log(modP + 1e-10); // clamp min
+                    const modQ = Math.sqrt(sumP.r * sumP.r + sumP.i * sumP.i);
+                    const z = factorZ * Math.log((modP + 1e-10) / (modQ + 1e-10)); // clamp min
 
                     // clamp large values for better plotting
                     const clamp = 4;
@@ -1738,11 +1824,14 @@ function setupSoapBubblePlot() {
         const roots = [];
         for (const br of brackets) {
             let lo = br[0], hi = br[1];
+            // f falls through zero at the thin-neck root and rises through it at the
+            // wide-neck one, so compare signs with f(lo) rather than assuming a direction
+            const fLoPos = (lo * Math.cosh(H / (2 * lo)) - R) > 0;
             for (let iter = 0; iter < 60; iter++) {
                 const mid = 0.5 * (lo + hi);
                 const fm = mid * Math.cosh(H / (2 * mid)) - R;
                 if (!isFinite(fm)) break;
-                if (fm > 0) lo = mid; else hi = mid;
+                if ((fm > 0) === fLoPos) lo = mid; else hi = mid;
             }
             roots.push(0.5 * (lo + hi));
         }
@@ -1977,10 +2066,10 @@ function setupSoapBubblePlot() {
 
     // Goldschmidt checkbox wiring
     if (goldCheckbox) {
-        goldCheckbox.addEventListener('change', () => {
+        goldCheckbox.onchange = () => {
             showGoldschmidt = goldCheckbox.checked;
             render(currentH);
-        });
+        };
     }
 
     function updateToggleAllBtn() {
@@ -2132,7 +2221,7 @@ function setupSoapBubblePlot() {
     // Increase slider precision to allow exact snap to Hcrit
     slider.step = '0.001';
 
-    slider.addEventListener('input', () => {
+    slider.oninput = () => {
         let h = parseFloat(slider.value);
 
         // Snap to critical value if close
@@ -2149,7 +2238,7 @@ function setupSoapBubblePlot() {
             valEl.style.fontWeight = snapped ? 'bold' : '';
         }
         render(h);
-    });
+    };
 }
 
 // Variation Demo (Slide 11)
@@ -2178,7 +2267,8 @@ function setupVariationDemo() {
     function plotVariation(epsilon) {
         const x = [], yBar = [], yPerturbed = [];
         const sel = etaSelector ? etaSelector.value : 'sin';
-        for (let xi = 0; xi <= 1; xi += 0.01) {
+        for (let i = 0; i <= 100; i++) {
+            const xi = i / 100;
             x.push(xi);
             yBar.push(xi);
             yPerturbed.push(xi + epsilon * etaValue(sel, xi));
@@ -2212,17 +2302,17 @@ function setupVariationDemo() {
         }, { responsive: true });
     }
 
-    slider.addEventListener('input', () => {
+    slider.oninput = () => {
         const eps = parseFloat(slider.value);
         document.getElementById('epsilonValue').textContent = eps.toFixed(2);
         plotVariation(eps);
-    });
+    };
 
     if (etaSelector) {
-        etaSelector.addEventListener('change', () => {
+        etaSelector.onchange = () => {
             const eps = parseFloat(slider.value);
             plotVariation(eps);
-        });
+        };
     }
 
     plotVariation(1);
@@ -2246,7 +2336,8 @@ function setupFLCVDemo() {
     const x0 = 0.5;
     const delta = 0.15;
 
-    for (let xi = 0; xi <= 1; xi += 0.005) {
+    for (let i = 0; i <= 200; i++) {
+        const xi = i / 200;
         x.push(xi);
         // M(x): arbitrary continuous function positive at x0
         const mVal = 0.8 + 0.4 * Math.sin(10 * xi) * Math.cos(3 * xi);
@@ -2256,7 +2347,7 @@ function setupFLCVDemo() {
         let etaVal = 0;
         if (Math.abs(xi - x0) < delta) {
             const u = (xi - x0) / delta;
-            etaVal = Math.exp(2) * Math.exp(-1 / (1 - u * u));
+            etaVal = Math.exp(1) * Math.exp(-1 / (1 - u * u)); // peak value 1
         }
         eta.push(etaVal);
 
@@ -2398,9 +2489,9 @@ function setupShortestPathPlot() {
     if (!plot || plot.data) return;
 
     const x = [], y = [];
-    for (let xi = 0; xi <= 1; xi += 0.01) {
-        x.push(xi);
-        y.push(xi);
+    for (let i = 0; i <= 100; i++) {
+        x.push(i / 100);
+        y.push(i / 100);
     }
 
     Plotly.newPlot('shortestPathPlot', [{
@@ -2437,7 +2528,8 @@ function setupDsPlotPlane() {
 
     // Draw a curve with a zoomed-in section showing dx, dy, ds triangle
     const curveX = [], curveY = [];
-    for (let xi = 0; xi <= 1; xi += 0.01) {
+    for (let i = 0; i <= 100; i++) {
+        const xi = i / 100;
         curveX.push(xi);
         curveY.push(0.2 + 0.6 * xi); // Simple curve for clearer triangle
     }
@@ -3062,9 +3154,9 @@ function setupHelixPlot() {
     drawHelix(1);
 
     if (slider) {
-        slider.addEventListener('input', () => {
+        slider.oninput = () => {
             drawHelix(parseFloat(slider.value));
-        });
+        };
     }
 }
 
@@ -3757,12 +3849,14 @@ function setupRacePlot(endpointX, endpointY) {
         lineX.push(X); lineY.push(Y);
     }
 
-    // Parabola
-    const parA = Y / (X * X);
+    // Parabola with a vertical tangent at A: x = X (y/Y)^2, i.e. y = Y sqrt(x/X).
+    // (The upright parabola y = (Y/X^2) x^2 leaves A horizontally, where the speed is
+    // zero, so its true descent time is infinite.) Sampled uniformly in y.
     const parX = [], parY = [];
-    for (let x = 0; x <= X; x += 0.04) {
-        parX.push(x);
-        parY.push(parA * x * x);
+    for (let i = 0; i <= 100; i++) {
+        const t = i / 100;
+        parX.push(X * t * t);
+        parY.push(Y * t);
     }
     // ensure parabola ends exactly at (X,Y)
     if (parX.length === 0 || Math.abs(parX[parX.length - 1] - X) > 1e-9 || Math.abs(parY[parY.length - 1] - Y) > 1e-9) {
@@ -3856,24 +3950,27 @@ function setupRacePlot(endpointX, endpointY) {
         function B(x) { return x * (x - 1) * (x - 2) * (x - X); }
 
         // iterative correction: add c*B(x) where c is chosen to lift the
-        // current global minimum to >= 0. Repeat if new minima appear.
+        // lowest interior turning point to yFloor. Repeat if new minima appear.
+        // The floor is strictly positive: a curve that climbs back to touch y = 0
+        // stops there (zero speed on a horizontal tangent) and never finishes.
+        const yFloor = 0.15;
         let corr = 0;
         const maxIter = 20;
         for (let iter = 0; iter < maxIter; iter++) {
             // compute current adjusted values
             const adjY = samplesY.map((y, idx) => y + corr * B(samplesX[idx]));
-            // find min and index
+            // find the lowest interior local minimum and its index
             let minVal = Infinity, minIdx = -1;
-            for (let i = 0; i < adjY.length; i++) {
-                if (adjY[i] < minVal) { minVal = adjY[i]; minIdx = i; }
+            for (let i = 1; i < adjY.length - 1; i++) {
+                if (adjY[i] <= adjY[i - 1] && adjY[i] <= adjY[i + 1] && adjY[i] < minVal) { minVal = adjY[i]; minIdx = i; }
             }
-            if (minVal >= 0) break;
+            if (minIdx < 0 || minVal >= yFloor - 1e-9) break;
             const bx = B(samplesX[minIdx]);
             // if basis is zero (shouldn't happen except at interpolation points),
             // fall back to a small uniform lift
-            if (Math.abs(bx) < 1e-12) { corr += -minVal + 1e-6; continue; }
-            // choose correction to make value at minIdx become zero
-            const dc = -minVal / bx;
+            if (Math.abs(bx) < 1e-12) { corr += (yFloor - minVal) + 1e-6; continue; }
+            // choose correction to bring the value at minIdx up to the floor
+            const dc = (yFloor - minVal) / bx;
             corr += dc;
             // iterate - this will preserve values at interpolation points
         }
@@ -3932,7 +4029,10 @@ function setupRacePlot(endpointX, endpointY) {
                 y: h00 * P0[1] + h10 * D0[1] + h01 * P1[1] + h11 * D1[1]
             };
         }
-        const P0 = [P0x, P0y], P1 = [P1x, P1y], D0 = [0, d0], D1 = [d1, 0];
+        // When B is level with A the speed at B is zero, so the path must not arrive
+        // horizontally (that would take infinitely long): come in still climbing.
+        const d1y = (Math.abs(Y) < 1e-9) ? -0.25 * d1 : 0;
+        const P0 = [P0x, P0y], P1 = [P1x, P1y], D0 = [0, d0], D1 = [d1, d1y];
         const nHerm = 120;
         for (let k = 1; k <= nHerm; k++) {
             const t = k / nHerm;
@@ -4015,9 +4115,11 @@ function startRace() {
             const dy = pts[i + 1].y - pts[i].y;
             const ds = Math.hypot(dx, dy);
             segLen.push(ds);
-            const yMid = Math.max(1e-4, 0.5 * (pts[i].y + pts[i + 1].y));
-            const v = Math.sqrt(2 * g * yMid);
-            const dt = v > 1e-9 ? ds / v : 1e9;
+            // Exact time along a straight segment with v = sqrt(2 g y):
+            // dt = 2 ds / (v0 + v1). No clamp is needed, even on the first segment where v0 = 0.
+            const v0 = Math.sqrt(2 * g * Math.max(0, pts[i].y));
+            const v1 = Math.sqrt(2 * g * Math.max(0, pts[i + 1].y));
+            const dt = (v0 + v1) > 1e-9 ? 2 * ds / (v0 + v1) : 1e9;
             segDt.push(dt);
             cum.push(cum[cum.length - 1] + dt);
         }
@@ -4328,7 +4430,7 @@ function setupTautochroneControls() {
     const display = document.getElementById('gravityTautValue');
     if (!slider || !display) return;
     display.textContent = parseFloat(slider.value).toFixed(2);
-    slider.addEventListener('input', () => { display.textContent = parseFloat(slider.value).toFixed(2); });
+    slider.oninput = () => { display.textContent = parseFloat(slider.value).toFixed(2); };
 }
 
 function setupTautochronePlot(endpointX, endpointY) {
@@ -4583,8 +4685,9 @@ function startTautochrone() {
                                         finishTimes[j] = elapsed;
                                         const existing = tbody.querySelector('tr[data-p-idx="' + j + '"]');
                                         if (!existing) {
-                                            const rank = tbody.children.length + 1;
-                                            const medal = (rank === 1) ? '🥇' : (rank === 2) ? '🥈' : (rank === 3) ? '🥉' : '';
+                                            // every particle reaches the bottom together: a four-way tie
+                                            const rank = 1;
+                                            const medal = '🥇';
                                             const name = window.tautHideNames ? ('P' + subscript(j + 1)) : ('Particle ' + subscript(j + 1));
                                             const tr = document.createElement('tr');
                                             tr.style.borderTop = '1px solid rgba(255,255,255,0.04)';
@@ -4767,9 +4870,9 @@ function toggleRaceEndpoint() {
     const newY = (currentY === 1.5) ? 0 : 1.5;
     const newX = 4;
 
-    // Update button text: show current state - "Level" when Y=1.5, "Drop" when Y=0
+    // Button shows the current state: "Drop" when B is below A (Y=1.5), "Level" when Y=0
     const btn = document.getElementById('raceEndpointBtn');
-    if (btn) btn.textContent = (newY === 0) ? 'Drop' : 'Level';
+    if (btn) btn.textContent = (newY === 0) ? 'Level' : 'Drop';
 
     // Reset the race to clear any running animation
     if (raceAnimation) {
@@ -4834,9 +4937,9 @@ function animateMedalTable(containerEl) {
 }
 
 // Cycloid Animation (Slide 21)
-function setupCycloidPlot() {
+function setupCycloidPlot(redraw) {
     const plot = document.getElementById('cycloidAnimPlot');
-    if (!plot || plot.data) return;
+    if (!plot || (plot.data && redraw !== true)) return;
     const a = parseFloat(document.getElementById('cycloidRadius')?.value) || 1;
     const x = [], y = [];
     for (let theta = 0; theta <= 2 * Math.PI; theta += 0.05) {
@@ -4852,8 +4955,9 @@ function setupCycloidPlot() {
         paper_bgcolor: '#1a1a2e',
         plot_bgcolor: '#1a1a2e',
         font: { color: '#eee' },
-        xaxis: { gridcolor: '#2a3a5a', range: [-0.5, 7] },
-        yaxis: { gridcolor: '#2a3a5a', range: [-0.5, 2.5] },
+        // equal scales, so the rolling circle is drawn as a circle
+        xaxis: { gridcolor: '#2a3a5a', range: [-0.5, 7], constrain: 'domain' },
+        yaxis: { gridcolor: '#2a3a5a', range: [-0.5, 2.5], scaleanchor: 'x', constrain: 'domain' },
         margin: { t: 20, r: 20, b: 40, l: 40 },
         showlegend: false
     }, { responsive: true });
@@ -4918,8 +5022,8 @@ function toggleCycloidAnim() {
                 { x: [px], y: [py], mode: 'markers', marker: { color: '#ff6b6b', size: 12 } }
             ], {
                 paper_bgcolor: '#1a1a2e', plot_bgcolor: '#1a1a2e', font: { color: '#eee' },
-                xaxis: { gridcolor: '#2a3a5a', range: [-0.5, 7] },
-                yaxis: { gridcolor: '#2a3a5a', range: [-0.5, 2.5] },
+                xaxis: { gridcolor: '#2a3a5a', range: [-0.5, 7], constrain: 'domain' },
+                yaxis: { gridcolor: '#2a3a5a', range: [-0.5, 2.5], scaleanchor: 'x', constrain: 'domain' },
                 margin: { t: 20, r: 20, b: 40, l: 40 }, showlegend: false
             });
         }, intervalMs);
@@ -4938,7 +5042,7 @@ function updateCycloidControls() {
         // if not animating, update static plot to reflect new radius
         if (!cycloidAnim) {
             // small debounce not necessary here
-            setupCycloidPlot();
+            setupCycloidPlot(true);
         }
     } catch (e) { /* ignore */ }
 }

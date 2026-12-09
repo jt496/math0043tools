@@ -30,7 +30,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
     <!-- Load 3d-force-graph before Three.js to avoid initialization conflict -->
-    <script src="https://unpkg.com/3d-force-graph"></script>
+    <script src="https://unpkg.com/3d-force-graph@1.80.3/dist/3d-force-graph.min.js"></script>
     <script>delete window.__THREE__;</script>
     <!-- Three.js for OrbitControls and main app logic -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -227,7 +227,7 @@
 
             <div class="control-group">
                 <h3>Reflections (Order 2)</h3>
-                <p class="info-text">Click an axis to reflect</p>
+                <p class="info-text">Click s<sub>i</sub> to reflect in the axis s<sub>i</sub></p>
                 <div id="reflection-buttons" class="btn-row">
                     <!-- Dynamically populated -->
                 </div>

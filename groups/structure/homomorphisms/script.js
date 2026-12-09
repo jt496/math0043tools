@@ -112,16 +112,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 3. Update Mapping UI
+    // Same input conventions as the Presentation Explorer (parseGenerators is
+    // defined in presentations/script.js). Throws an Error if the list is invalid.
     function getGenerators() {
-        return gensInput.value.split(',').map(s => s.trim().replace(/[^a-zA-Z]/g, '').slice(0, 1)).filter(s => s.length > 0);
+        return parseGenerators(gensInput.value);
+    }
+
+    function escapeText(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function updateMappingUI() {
         resultsSection.classList.add('hidden');
 
-        const gens = getGenerators();
-        if (gens.length === 0 || !currentHGroup) {
+        if (gensInput.value.trim() === '' || !currentHGroup) {
             mappingControls.innerHTML = '<p class="help-text">Waiting for Domain and Target Groups to be defined...</p>';
+            checkBtn.disabled = true;
+            return;
+        }
+
+        let gens;
+        try {
+            gens = getGenerators();
+        } catch (e) {
+            mappingControls.innerHTML = `<p class="help-text" style="color: var(--error);">${escapeText(e.message)}</p>`;
             checkBtn.disabled = true;
             return;
         }
@@ -185,7 +199,20 @@ document.addEventListener('DOMContentLoaded', () => {
         statusBar.className = 'status-bar pulsing';
         statusText.textContent = 'Evaluating mapping...';
 
-        const gens = getGenerators();
+        // Parse the presentation of G; report malformed input instead of guessing
+        let gens, relations, parsedRels;
+        try {
+            gens = getGenerators();
+            relations = parseRelations(relsInput.value);
+            parsedRels = relations.map(rel => relToWord(rel, null, gens));
+        } catch (e) {
+            statusBar.className = 'status-bar status-error';
+            statusText.textContent = '\u2718 Error: ' + e.message;
+            relsCheckList.innerHTML = '';
+            isoContent.innerHTML = '';
+            imageContent.innerHTML = '';
+            return;
+        }
 
         // Build mapping dictionary
         const mapping = {}; // char -> index in H
@@ -197,9 +224,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 mapping[upper] = currentHGroup.inverse[parseInt(sel.value)];
             }
         });
-
-        const relations = parseRelations(relsInput.value);
-        const parsedRels = relations.map(rel => relToWord(rel));
 
         // Evaluate each relation in H
         let allValid = true;
@@ -277,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Check Isomorphism
-        isoContent.innerHTML = `<p>Calculating \(|G|\)...</p>`;
+        isoContent.innerHTML = `<p>Calculating \\(|G|\\)...</p>`;
 
         // Wait a tick for UI update, then run Todd Coxeter
         await new Promise(r => setTimeout(r, 50));
@@ -294,8 +318,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Use CosetEnumerator from presentations/script.js
                 // We assume it's loaded in the global scope
                 if (typeof CosetEnumerator !== 'undefined') {
+                    // Cheap sufficient conditions for G being infinite come first,
+                    // so the (long) enumeration is skipped when the answer is known.
+                    let infiniteReason = null;
+                    if (typeof checkDefinitelyInfinite !== 'undefined') {
+                        infiniteReason = checkDefinitelyInfinite(gens, parsedRels);
+                    }
+
                     const solver = new CosetEnumerator(gens, parsedRels);
-                    const result = await solver.solve(5000);
+                    const result = infiniteReason ? "Infinite" : await solver.solve(5000);
 
                     if (result === "Finite") {
                         const { size } = solver.compactTable();
@@ -341,11 +372,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         // Possibly infinite
                         const hOrder = currentHGroup.order;
                         const hLatexName = currentHGroup.name.replace(/<sup>(.*?)<\/sup>/g, '^{$1}').replace(/<sub>(.*?)<\/sub>/g, '_{$1}');
-                        
-                        let infiniteReason = null;
-                        if (typeof checkDefinitelyInfinite !== 'undefined') {
-                            infiniteReason = checkDefinitelyInfinite(gens, parsedRels);
-                        }
 
                         if (infiniteReason) {
                             isoContent.innerHTML = `

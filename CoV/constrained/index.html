@@ -318,7 +318,7 @@
 
         @media (max-width: 780px) {
             body { flex-direction: column; }
-            #plot-container { height: 80vh; }
+            #plot-container { height: 80vh; flex: none; }
             #controls { width: auto; height: auto; border-left: none; box-shadow: none; }
         }
     </style>
@@ -559,7 +559,7 @@
                 <span>Nodes \(N\)</span>
                 <span id="n-display" style="color: var(--primary); font-size: 1.2rem;">40</span>
             </label>
-            <input type="range" id="n-slider" min="6" max="80" step="1" value="40">
+            <input type="range" id="n-slider" min="10" max="80" step="1" value="40">
 
             <label for="speed-slider" style="margin-top: 14px;"
                    title="How many descent steps to take between redraws of the plots">
@@ -863,7 +863,11 @@
             if (!(gg > 0)) return false;
 
             const A0 = Kmu(y);
-            let t = st.t;
+            // Never start the search below the opening step. Once the gradient
+            // is down at rounding level, only vanishingly small steps are
+            // accepted, and without this floor the step stayed that small
+            // after lambda moved on, so the curve stopped following it.
+            let t = Math.max(st.t, 1e-3);
             st.trial.set(y);
             for (let q = 0; q < 60; q++) {
                 for (let j = 1; j < N; j++) st.trial[j] = y[j] - t * st.g[j];
@@ -963,7 +967,8 @@
                         px.push(cx + R * Math.sin(th)); py.push(cy + R * Math.cos(th));
                     }
                     traces.push({
-                        x: px, y: py, mode: 'lines', name: 'circle of radius |λ|',
+                        x: px, y: py, mode: 'lines',
+                        name: problem.id === 'dual' ? 'circle of radius 1/|λ|' : 'circle of radius |λ|',
                         line: { color: '#a855f7', width: 1.5 }
                     });
                 }
@@ -1048,7 +1053,9 @@
             $('out-iter').textContent = String(iters);
             $('out-lam').textContent = st.lam.toFixed(6);
             $('out-lamex').textContent = exact.lam.toFixed(6);
-            $('out-geom').textContent = problem.extra.value().toFixed(6);
+            // 1/λ has no value yet while λ is still at its starting 0.
+            const geom = problem.extra.value();
+            $('out-geom').textContent = isFinite(geom) ? geom.toFixed(6) : '—';
 
             const v = $('verdict');
             if (converged) {

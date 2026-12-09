@@ -344,7 +344,7 @@ function createMirrorPlanes() {
 }
 
 function performRotation(axisVector, angleDegrees) {
-    if (isAnimating) return;
+    if (isAnimating || isReflecting) return;
 
     const angle = THREE.MathUtils.degToRad(angleDegrees);
     const rotationMatrix = new THREE.Matrix4();
@@ -502,8 +502,8 @@ function setupUI() {
     // Rotation buttons
     document.querySelectorAll('.btn[data-axis]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const axisName = e.target.dataset.axis;
-            const angle = parseFloat(e.target.dataset.angle);
+            const axisName = btn.dataset.axis;
+            const angle = parseFloat(btn.dataset.angle);
             let axis = new THREE.Vector3();
 
             switch (axisName) {
@@ -522,7 +522,7 @@ function setupUI() {
     // Reflection buttons
     document.querySelectorAll('.btn[data-reflection]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const refName = e.target.dataset.reflection;
+            const refName = btn.dataset.reflection;
             const idx = parseInt(refName.substring(1)) - 1;
             performReflection(idx);
         });
@@ -550,7 +550,6 @@ function setupUI() {
         isAnimating = false;
         isReflecting = false;
         reflectionPhase = 0;
-        relationshipPhase = 0;
         updatePermutationDisplay();
         if (subgroupBuilder) subgroupBuilder.reset();
     });
@@ -597,7 +596,7 @@ function setupUI() {
     // Toggle mirror planes individually
     document.querySelectorAll('.mirror-toggle').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const planeIdx = parseInt(e.target.dataset.plane);
+            const planeIdx = parseInt(btn.dataset.plane);
             const plane = mirrorPlanes[planeIdx];
             plane.visible = !plane.visible;
 

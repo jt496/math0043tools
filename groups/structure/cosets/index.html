@@ -490,6 +490,7 @@
         let G = null;
         let allSubgroups = [];
         let activeH = null;
+        let activeLeftCosets = null; // left cosets in the order (and colours) shown in the lists
         let tableVisible = false;
 
         // ─── Group selection ──────────────────────────────────────────────────────────
@@ -499,6 +500,7 @@
             G = entry.make();
             allSubgroups = findAllSubgroups(G);
             activeH = null;
+            activeLeftCosets = null;
             tableVisible = false;
             document.getElementById('table-toggle').textContent = 'Show';
             document.getElementById('cayley-wrap').classList.add('hidden');
@@ -582,6 +584,7 @@
 
             leftCosets = [...leftMatched, ...leftUnmatched];
             rightCosets = [...rightMatched, ...rightUnmatched];
+            activeLeftCosets = leftCosets;
 
             const normal = isNormalSubgroup(leftCosets, rightCosets);
             const index = G.order / H.size;
@@ -678,7 +681,7 @@
             const wrap = document.getElementById('cayley-wrap');
             if (tableVisible) {
                 wrap.classList.remove('hidden');
-                if (G.order <= 20) buildCayleyTable(computeLeftCosets(G, activeH));
+                if (G.order <= 20) buildCayleyTable(activeLeftCosets);
             } else {
                 wrap.classList.add('hidden');
             }

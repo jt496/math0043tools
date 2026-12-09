@@ -74,8 +74,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Grammar:  expr := term (('+'|'-') term)*
     //           term := unary (('*'|'/'|<implicit>) unary)*
     //          unary := ('-'|'+') unary | power
-    //          power := atom ('^' unary)?
-    //           atom := number | const | func atom | func '(' expr ')' | '(' expr ')'
+    //          power := atom ('^' unary)?      (after e, an unbracketed exponent also takes
+    //                                           the factors juxtaposed to it: e^ipi)
+    //           atom := number | const | sqrt (number|const) | func '(' expr ')' | '(' expr ')'
     const CC_CONSTS = {
         i: [0, 1],
         pi: [Math.PI, 0],
@@ -85,6 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
         phi: [phi, 0]
     };
     const CC_FUNCS = { sqrt: cSqrt, exp: cExp, log: cLog, cos: cCos, sin: cSin, conj: cConj };
+    const CC_NAMES = Object.keys(CC_FUNCS).concat(Object.keys(CC_CONSTS))
+        .sort((a, b) => b.length - a.length);
 
     function ccTokenize(src) {
         const s = src
@@ -116,7 +119,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (/[a-zA-Z]/.test(ch)) {
                 let j = k;
                 while (j < s.length && /[a-zA-Z]/.test(s[j])) j++;
-                toks.push({ t: 'id', v: s.slice(k, j).toLowerCase() });
+                // Names may be run together (2pii, isqrt3, e^ipi): split the run into
+                // known names, longest first.
+                let run = s.slice(k, j).toLowerCase();
+                while (run.length > 0) {
+                    const name = CC_NAMES.find(nm => run.startsWith(nm));
+                    if (!name) throw new Error(`unknown symbol "${run}"`);
+                    toks.push({ t: 'id', v: name });
+                    run = run.slice(name.length);
+                }
                 k = j;
                 continue;
             }
@@ -157,7 +168,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (!eat(')')) throw new Error('missing ")"');
                         return fn(a);
                     }
-                    return fn(parseAtom());   // bare application, e.g. sqrt5
+                    // Bare application is only for sqrt of a number or constant (sqrt5, sqrt pi);
+                    // anything else, e.g. cos 2pi/5, is ambiguous and needs brackets.
+                    const nx = peek();
+                    if (t.v !== 'sqrt' || !nx || !(nx.t === 'num' || (nx.t === 'id' && CC_CONSTS[nx.v]))) {
+                        throw new Error(`put the argument of ${t.v} in brackets: ${t.v}(…)`);
+                    }
+                    return fn(parseAtom());
                 }
                 if (CC_CONSTS[t.v]) return CC_CONSTS[t.v].slice();
                 throw new Error(`unknown symbol "${t.v}"`);
@@ -165,8 +182,21 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error(`unexpected "${t.t}"`);
         }
         function parsePower() {
+            const baseTok = peek();
             const base = parseAtom();
-            return eat('^') ? cPow(base, parseUnary()) : base;
+            if (!eat('^')) return base;
+            const bracketed = !!peek() && peek().t === '(';
+            let ex = parseUnary();
+            // e^ipi, e^2pi i: an unbracketed exponent of e takes the factors written straight
+            // after it. If more follows (e^2pi i/3) the reading is ambiguous, so ask for brackets.
+            if (baseTok.t === 'id' && baseTok.v === 'e' && !bracketed && startsAtom()) {
+                while (startsAtom()) ex = cMul(ex, parseAtom());
+                const nx = peek();
+                if (nx && (nx.t === '/' || nx.t === '*' || nx.t === '^')) {
+                    throw new Error('put the exponent in brackets, e.g. e^(2pi i/3)');
+                }
+            }
+            return cPow(base, ex);
         }
         function parseUnary() {
             if (eat('-')) return cSub([0, 0], parseUnary());
@@ -240,6 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const CC_TOL = 1e-4;
+    const ccEsc = str => String(str).replace(/[&<>"']/g,
+        ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     const ccIsReal = z => Math.abs(z[1]) < CC_TOL;
     const ccIsInt = z => ccIsReal(z) && Math.abs(z[0] - Math.round(z[0])) < CC_TOL;
     const ccEq = (z, w) => Math.abs(z[0] - w[0]) < CC_TOL && Math.abs(z[1] - w[1]) < CC_TOL;
@@ -582,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { rows, errors } = ccReadGrid();
         if (errors.length > 0) {
             ccShow('<p><span class="eval-fail">✘ Could not read every entry:</span></p><ul>' +
-                errors.map(e => `<li>${e}</li>`).join('') + '</ul>');
+                errors.map(e => `<li>${ccEsc(e)}</li>`).join('') + '</ul>');
             return;
         }
         ccShow(ccMode === 'single' ? ccCheckSingle(rows[0]) : ccCheckTable(rows));

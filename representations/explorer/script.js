@@ -51,10 +51,35 @@ document.addEventListener('DOMContentLoaded', () => {
     // gPresentations and GROUP_LABELS removed — use GROUP_PRESETS[key].label (defined globally in presentations/script.js)
 
 
+    // Inverse of a square complex matrix by Gauss–Jordan elimination with partial pivoting.
+    function matInverse(M) {
+        const n = M.length;
+        const A = M.map((row, i) => row.map(z => [z[0], z[1]]).concat(
+            Array.from({ length: n }, (_, j) => (i === j ? [1, 0] : [0, 0]))));
+        for (let c = 0; c < n; c++) {
+            let piv = c;
+            for (let r = c + 1; r < n; r++) if (cAbs2(A[r][c]) > cAbs2(A[piv][c])) piv = r;
+            const q = cAbs2(A[piv][c]);
+            if (q < 1e-18) throw new Error('change of basis matrix is singular');
+            [A[c], A[piv]] = [A[piv], A[c]];
+            const inv = [A[c][c][0] / q, -A[c][c][1] / q];
+            A[c] = A[c].map(z => cMul(z, inv));
+            for (let r = 0; r < n; r++) {
+                if (r === c) continue;
+                const f = A[r][c];
+                if (f[0] === 0 && f[1] === 0) continue;
+                A[r] = A[r].map((z, k) => { const t = cMul(f, A[c][k]); return [z[0] - t[0], z[1] - t[1]]; });
+            }
+        }
+        return A.map(row => row.slice(n));
+    }
+
     // ── Change-of-basis computation ───────────────────────────────────────────
-    // Uses Wigner matrix-element projectors: Π^(j)_{a,b} = (d_j/|G|) Σ_g conj(D_j(g)_{ab}) ρ(g)
+    // Uses matrix-element projectors: Π^(j)_{a,b} = (d_j/|G|) Σ_g D_j(g⁻¹)_{ba} ρ(g)
+    // (this is conj(D_j(g)_{ab}) when D_j is unitary, but several catalogue irreps are not).
     // Image of Π^(j)_{0,0} spans the "row-0" part of all n_j copies of irrep j.
-    // Applying Π^(j)_{a,0} to each basis vector yields the remaining d_j-1 partner vectors.
+    // Applying Π^(j)_{a,0} to each basis vector yields the remaining d_j-1 partner vectors,
+    // and in that basis ρ(g) acts by exactly the catalogue matrices D_j(g).
     async function computeChangeOfBasis(rep) {
         const { gPreset } = rep;
         const { words, classes, size: G } = await getGroupData(gPreset);
@@ -99,6 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const irMats = words.map(w => evalWord(w, irGenMap));
+            const irInvMats = irMats.map(M => matInverseFinite(M));
 
             // Multiplicity: n_j = (1/|G|) Σ_g χ_ρ(g) conj(χ_j(g))
             let mulSum = [0, 0];
@@ -115,12 +141,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const mult = Math.round(mulSum[0] / G);
             if (mult === 0) continue;
 
-            // Projector Π^(j)_{a,b} = (d_j/|G|) Σ_g conj(D_j(g)_{ab}) ρ(g)
+            // Projector Π^(j)_{a,b} = (d_j/|G|) Σ_g D_j(g⁻¹)_{ba} ρ(g)
             function pi(a, b) {
                 let proj = makeZero(n);
                 for (let i = 0; i < G; i++) {
-                    const [re, im] = irMats[i][a][b];
-                    proj = matAdd(proj, matCScale(rhoMats[i], [re, -im]));
+                    proj = matAdd(proj, matCScale(rhoMats[i], irInvMats[i][b][a]));
                 }
                 return matCScale(proj, [d_j / G, 0]);
             }
@@ -137,14 +162,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const basisVecs = [];
             for (const v of basis00) {
                 for (let a = 0; a < d_j; a++) {
-                    if (a === 0) {
-                        basisVecs.push(v);
-                    } else {
-                        let vec = matVec(pi(a, 0), v);
-                        const nm2 = vecNorm2(vec);
-                        if (nm2 > 1e-8) vec = vecCScale(vec, [1 / Math.sqrt(nm2), 0]);
-                        basisVecs.push(vec);
-                    }
+                    // No renormalising of the partners: that would change the blocks
+                    // whenever D_j is not unitary.
+                    basisVecs.push(a === 0 ? v : matVec(pi(a, 0), v));
                 }
             }
 
@@ -156,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cols = [];
         for (const { basisVecs } of decomp) cols.push(...basisVecs);
         const P = Array.from({ length: n }, (_, i) => cols.map(col => col[i]));
-        const Pinv = matAdjoint(P); // P is unitary so P^{-1} = P†
+        const Pinv = matInverse(P); // P need not be unitary
 
         return { decomp, P, Pinv };
     }

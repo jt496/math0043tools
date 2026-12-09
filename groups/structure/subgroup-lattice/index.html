@@ -434,6 +434,7 @@
         let normality = [];  // Array<boolean>  — is subgroups[i] normal in G?
         let positions = [];  // Array<{x,y}>
         let covers = [];     // Array<[i,j]>  — subgroups[i] ⊂ subgroups[j] (cover)
+        let edgePaths = [];  // Array<Array<{x,y}>> — polyline for covers[k]
         let selectedIdx = -1;
 
         // ─── Zoom / pan state ─────────────────────────────────────────────────────────
@@ -483,6 +484,7 @@
                     covers = computeCovers(allSubs);
                     computeLayoutParams(allSubs);
                     positions = computePositions(allSubs);
+                    edgePaths = computeEdgePaths(allSubs, covers, positions);
                     selectedIdx = -1;
                     resetVP();
                     resetInfoPanel();
@@ -540,8 +542,10 @@
             // Radius: shrink when many nodes share a level.
             R = Math.max(7, Math.min(21, Math.floor((SVG_W - 104) / (2.5 * maxPerLevel))));
 
-            // Height: ensure levels are well-spaced vertically.
-            const minLevelGap = Math.max(44, 2.4 * R);
+            // Height: ensure levels are well-spaced vertically, leaving a corridor
+            // between the bands around consecutive levels for routed edges
+            // (see computeEdgePaths).
+            const minLevelGap = 2 * (R + 3) + 44;
             SVG_H = Math.max(540, MARGIN * 2 + (nLevels - 1) * minLevelGap);
         }
 
@@ -566,6 +570,80 @@
                 });
             });
             return pos;
+        }
+
+        // ─── Edge routing ─────────────────────────────────────────────────────────────
+        // Distance from point p to the segment ab.
+        function distToSegment(p, a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const len2 = dx * dx + dy * dy;
+            let t = len2 === 0 ? 0 : ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+        }
+
+        // An edge is drawn as a straight line whenever that line stays clear of every
+        // node it is not attached to. Otherwise it would appear to pass through an
+        // unrelated subgroup, so it is routed instead: it leaves and enters its two
+        // nodes vertically and crosses each intermediate level in a gap between nodes.
+        function computeEdgePaths(subs, covs, pos) {
+            const CLEAR = R + 3;             // half-height of the band around each level
+
+            // Levels (one per subgroup order), each with its nodes' x-coordinates
+            const levelOf = new Map();       // order → { y, xs: sorted x, used: Map }
+            subs.forEach((H, i) => {
+                if (!levelOf.has(H.size)) levelOf.set(H.size, { y: pos[i].y, xs: [], used: new Map() });
+                levelOf.get(H.size).xs.push(pos[i].x);
+            });
+            const orders = [...levelOf.keys()].sort((a, b) => a - b);
+            for (const lev of levelOf.values()) lev.xs.sort((a, b) => a - b);
+
+            // Where an edge heading for x = target may cross a level
+            function crossingX(lev, target, parity) {
+                const xs = lev.xs;
+                const spacing = (SVG_W - 2 * MARGIN) / xs.length;
+                const endGap = Math.max(CLEAR + 2, Math.min(spacing / 2, 2 * R));
+                const cands = [{ x: xs[0] - endGap, dir: -1 }];
+                for (let m = 0; m + 1 < xs.length; m++) cands.push({ x: (xs[m] + xs[m + 1]) / 2, dir: 0 });
+                cands.push({ x: xs[xs.length - 1] + endGap, dir: 1 });
+
+                let best = -1, bestCost = Infinity;
+                cands.forEach((c, ci) => {
+                    const cost = Math.abs(c.x - target) + 12 * (lev.used.get(ci) || 0) + ((ci + parity) % 2) * 0.01;
+                    if (cost < bestCost) { bestCost = cost; best = ci; }
+                });
+                const n = lev.used.get(best) || 0;
+                lev.used.set(best, n + 1);
+
+                // Spread edges sharing a gap into separate lanes where there is room
+                const c = cands[best];
+                if (c.dir !== 0) return Math.max(4, Math.min(SVG_W - 4, c.x + c.dir * 6 * n));
+                const room = spacing / 2 - (R + 1.5);
+                const maxLane = Math.floor(room / 4);
+                if (maxLane < 1) return c.x;
+                const k = n % (2 * maxLane + 1);
+                return c.x + 4 * (k % 2 === 1 ? (k + 1) / 2 : -k / 2);
+            }
+
+            return covs.map(([i, j]) => {
+                const a = pos[i], b = pos[j];
+                let clear = true;
+                for (let m = 0; m < subs.length && clear; m++) {
+                    if (m !== i && m !== j && distToSegment(pos[m], a, b) < CLEAR) clear = false;
+                }
+                if (clear) return [a, b];
+
+                const pts = [a, { x: a.x, y: a.y - CLEAR }];
+                for (const ord of orders) {
+                    if (ord <= subs[i].size || ord >= subs[j].size) continue;
+                    const lev = levelOf.get(ord);
+                    const target = a.x + (b.x - a.x) * (a.y - lev.y) / (a.y - b.y);
+                    const x = crossingX(lev, target, i);
+                    pts.push({ x, y: lev.y + CLEAR }, { x, y: lev.y - CLEAR });
+                }
+                pts.push({ x: b.x, y: b.y + CLEAR }, b);
+                return pts;
+            });
         }
 
         // ─── SVG rendering ────────────────────────────────────────────────────────────
@@ -594,16 +672,16 @@
 
             // Edges
             const edgeGroup = el('g', { id: 'edges' });
-            for (const [i, j] of covers) {
-                const pi = positions[i], pj = positions[j];
-                const line = el('line', {
-                    x1: pi.x, y1: pi.y, x2: pj.x, y2: pj.y,
+            covers.forEach(([i, j], k) => {
+                const d = edgePaths[k].map((p, n) => `${n === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+                const line = el('path', {
+                    d, fill: 'none', 'stroke-linejoin': 'round',
                     stroke: 'rgba(148,163,184,0.25)', 'stroke-width': '1.5'
                 });
                 line.dataset.from = i;
                 line.dataset.to = j;
                 edgeGroup.appendChild(line);
-            }
+            });
             vp.appendChild(edgeGroup);
 
             // Nodes
@@ -655,7 +733,7 @@
             node.querySelector('circle').setAttribute('stroke-width', on ? '2.5' : '1.5');
 
             // Highlight connected edges
-            for (const line of svg.querySelectorAll('#edges line')) {
+            for (const line of svg.querySelectorAll('#edges path')) {
                 const from = +line.dataset.from, to = +line.dataset.to;
                 const connected = from === idx || to === idx;
                 line.setAttribute('stroke', connected && on

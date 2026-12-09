@@ -33,7 +33,7 @@ Plotly.js (2.27.0) — interactive plotting
   Copyright (c) 2016-2024 Plotly Technologies Inc.
   MIT Licence — https://github.com/plotly/plotly.js
 
-3d-force-graph — force-directed graphs, used for Cayley graphs
+3d-force-graph (1.80.3) — force-directed graphs, used for Cayley graphs
   Copyright (c) 2017 Vasco Asturiano
   MIT Licence — https://github.com/vasturiano/3d-force-graph
 

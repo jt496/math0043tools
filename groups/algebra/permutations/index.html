@@ -1132,18 +1132,7 @@
             document.getElementById(tabId).classList.add('active');
 
             if (tabId === 'visualise') {
-                // Reset n to 6 if not already
-                const nSelect = document.getElementById('n-select');
-                if (nSelect) {
-                    nSelect.value = '6';
-                }
-                n = 6;
-                // Reset currentPerm to identity
-                currentPerm = Array.from({ length: n }, (_, i) => i + 1);
-                // Reset input fields to default
-                document.getElementById('cycle-input').value = '(1 2 3 4 5 6)';
-                document.getElementById('tworow-bottom').value = currentPerm.join(' ');
-                setInputMode('tworow');
+                // Redraw (the arrows need the tab visible to be measured); keep n and the permutation
                 updateTwoRowTop();
                 renderVisualisation();
             }
@@ -1224,11 +1213,24 @@
             let match;
             const cycles = [];
 
+            // Empty input, "e" and this page's own "e (identity)" all mean the identity
+            const text = String(str).trim();
+            if (text === '' || /^e(\s*\(identity\))?$/i.test(text)) return perm;
+
+            // The whole input must be cycles of whole numbers: (1 2 3)(4 5)
+            if (!/^(\(\s*\d+([\s,]+\d+)*\s*\)\s*)+$/.test(text)) {
+                throw new Error('Not valid cycle notation. Write cycles of whole numbers separated by spaces, e.g. (1 2 3)(4 5), or e for the identity.');
+            }
+
             // Collect all cycles first
-            while ((match = cycleRegex.exec(str)) !== null) {
+            while ((match = cycleRegex.exec(text)) !== null) {
                 const elements = match[1].trim().split(/[\s,]+/).map(Number);
-                if (elements.some(e => isNaN(e) || e < 1 || e > n)) {
-                    throw new Error(`Invalid element in cycle. Must be between 1 and ${n}.`);
+                if (elements.some(e => !Number.isInteger(e) || e < 1 || e > n)) {
+                    throw new Error(`Invalid element in cycle. Entries must be whole numbers between 1 and ${n}, separated by spaces.`);
+                }
+                // A lone multi-digit entry such as (12) is almost certainly (1 2) typed without the space
+                if (elements.length === 1 && elements[0] > 9) {
+                    throw new Error(`(${elements[0]}) is a cycle of length 1. Separate entries with spaces, e.g. (1 2).`);
                 }
                 // Check for repeated values in the cycle
                 const seen = new Set();
@@ -1692,9 +1694,9 @@
         }
 
         function computeComposition() {
+            const oldN = n;
             try {
                 const compN = parseInt(document.getElementById('compute-n').value);
-                const oldN = n;
                 n = compN;
 
                 const sigma = parseCycleNotation(document.getElementById('sigma-input').value);
@@ -1724,13 +1726,15 @@
                 n = oldN;
             } catch (e) {
                 document.getElementById('composition-result').textContent = 'Error: ' + e.message;
+            } finally {
+                n = oldN;
             }
         }
 
         function computeCompositionReverse() {
+            const oldN = n;
             try {
                 const compN = parseInt(document.getElementById('compute-n').value);
-                const oldN = n;
                 n = compN;
 
                 const sigma = parseCycleNotation(document.getElementById('sigma-input').value);
@@ -1759,13 +1763,15 @@
                 n = oldN;
             } catch (e) {
                 document.getElementById('composition-result').textContent = 'Error: ' + e.message;
+            } finally {
+                n = oldN;
             }
         }
 
         function computeInverse() {
+            const oldN = n;
             try {
                 const compN = parseInt(document.getElementById('compute-n').value);
-                const oldN = n;
                 n = compN;
 
                 const sigma = parseCycleNotation(document.getElementById('sigma-input').value);
@@ -1792,13 +1798,15 @@
                 n = oldN;
             } catch (e) {
                 document.getElementById('composition-result').textContent = 'Error: ' + e.message;
+            } finally {
+                n = oldN;
             }
         }
 
         function computePower() {
+            const oldN = n;
             try {
                 const compN = parseInt(document.getElementById('compute-n').value);
-                const oldN = n;
                 n = compN;
 
                 const sigma = parseCycleNotation(document.getElementById('sigma-input').value);
@@ -1842,13 +1850,15 @@
                 n = oldN;
             } catch (e) {
                 document.getElementById('composition-result').textContent = 'Error: ' + e.message;
+            } finally {
+                n = oldN;
             }
         }
 
         function findConjugatingPermutation() {
+            const oldN = n;
             try {
                 const conjN = parseInt(document.getElementById('conjugate-n').value);
-                const oldN = n;
                 n = conjN;
 
                 const sigma = parseCycleNotation(document.getElementById('sigma-conj-input').value);
@@ -1953,14 +1963,16 @@
         let adjIndex = 0;
         let adjTimer = null;
         let adjTargetPerm = null;
+        let adjN = 6;      // this tab's own n
+        let adjRunId = 0;  // bumped by Decompose/Reset so a superseded animation is ignored
 
         function computeAdjacentSwapSequence(perm) {
             const working = [...perm];
             const transpositions = [];
 
             // Bubble-sort working back to identity, recording adjacent swaps
-            for (let i = 0; i < n; i++) {
-                for (let j = n - 1; j > i; j--) {
+            for (let i = 0; i < adjN; i++) {
+                for (let j = adjN - 1; j > i; j--) {
                     if (working[j - 1] > working[j]) {
                         [working[j - 1], working[j]] = [working[j], working[j - 1]];
                         transpositions.push([j, j + 1]); // positions (1-indexed)
@@ -1995,10 +2007,10 @@
             svg.innerHTML = '';
 
             // Layout calculations (same as renderAdjArray)
-            const maxWidth = container.clientWidth || (60 * n);
-            const gap = Math.max(60, Math.floor(maxWidth / Math.max(6, n + 1)));
+            const maxWidth = container.clientWidth || (60 * adjN);
+            const gap = Math.max(60, Math.floor(maxWidth / Math.max(6, adjN + 1)));
             const elemSize = 48;
-            const startX = Math.max(10, Math.floor((maxWidth - (n - 1) * gap) / 2));
+            const startX = Math.max(10, Math.floor((maxWidth - (adjN - 1) * gap) / 2));
 
             const yTop = 8 + 15; // top center
             // Make the mapping lines longer by placing the bottom row further down
@@ -2006,11 +2018,11 @@
 
             // Ensure container/svg are tall enough to show extended lines
             container.style.height = (yBottom + 40) + 'px';
-            svg.setAttribute('width', container.clientWidth || (60 * n));
+            svg.setAttribute('width', container.clientWidth || (60 * adjN));
             svg.setAttribute('height', (yBottom + 40));
 
             // create top and bottom cells
-            for (let i = 1; i <= n; i++) {
+            for (let i = 1; i <= adjN; i++) {
                 const x = startX + (i - 1) * gap;
                 const tcell = document.createElement('div');
                 tcell.className = 'adj-cell';
@@ -2034,7 +2046,7 @@
 
             // draw initial lines from top i to bottom position (from adjMapState / adjTargetPerm / adjWorking)
             mapLines = [];
-            for (let i = 1; i <= n; i++) {
+            for (let i = 1; i <= adjN; i++) {
                 const fromX = startX + (i - 1) * gap + elemSize / 2;
                 const toPos = (adjMapState && adjMapState[i - 1] !== undefined)
                     ? adjMapState[i - 1]
@@ -2061,10 +2073,10 @@
             if (!svg) return Promise.resolve();
             // recompute layout
             const container = document.getElementById('adj-map');
-            const maxWidth = container.clientWidth || (60 * n);
-            const gap = Math.max(60, Math.floor(maxWidth / Math.max(6, n + 1)));
+            const maxWidth = container.clientWidth || (60 * adjN);
+            const gap = Math.max(60, Math.floor(maxWidth / Math.max(6, adjN + 1)));
             const elemSize = 48;
-            const startX = Math.max(10, Math.floor((maxWidth - (n - 1) * gap) / 2));
+            const startX = Math.max(10, Math.floor((maxWidth - (adjN - 1) * gap) / 2));
             const yTop = 8 + 15;
             const yBottom = 220 + 15;
 
@@ -2120,10 +2132,12 @@
             });
 
             // also update bottom cell labels after animation completes
+            const runId = adjRunId;
             return Promise.all(anims).then(() => {
+                if (runId !== adjRunId) return; // superseded by a new Decompose/Reset
                 // update adjMapState to reflect the swap (bottom cells remain fixed values)
-                if (!adjMapState || adjMapState.length < n) {
-                    adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: n }, (_, i) => i + 1);
+                if (!adjMapState || adjMapState.length < adjN) {
+                    adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: adjN }, (_, i) => i + 1);
                 }
                 const tmp = adjMapState[a - 1];
                 adjMapState[a - 1] = adjMapState[b - 1];
@@ -2227,12 +2241,10 @@
         function updateAdjN() {
             const sel = document.getElementById('adj-n');
             const newN = parseInt(sel.value);
-            // Keep global n in sync for visualisation convenience
-            n = newN;
-            updateTwoRowTop();
+            // This tab keeps its own n; the Visualise tab's n is left alone
+            adjN = newN;
             // reset any existing adj state
             adjReset();
-            renderVisualisation();
         }
 
         function applyAdjPermutation() {
@@ -2240,7 +2252,6 @@
                 // stop any running playback/interval and cancel active animations
                 try { adjStopTimer(); } catch (e) { }
                 try {
-                    adjAnimating = false;
                     const arrContainer = document.getElementById('adj-array');
                     if (arrContainer && arrContainer.getAnimations) arrContainer.getAnimations().forEach(a => a.cancel());
                     const svg = document.getElementById('adj-map-svg');
@@ -2248,14 +2259,24 @@
                 } catch (e) { /* non-fatal */ }
                 const input = document.getElementById('adj-perm-input').value.trim();
                 let parsed;
-                if (input.includes('(')) {
-                    parsed = parseCycleNotation(input);
-                } else {
-                    parsed = parseTwoRowNotation(input);
+                const oldN = n;
+                n = adjN;
+                try {
+                    if (input.includes('(') || /^e$/i.test(input)) {
+                        parsed = parseCycleNotation(input);
+                    } else {
+                        parsed = parseTwoRowNotation(input);
+                    }
+                } finally {
+                    n = oldN;
                 }
+                // A new Decompose supersedes any step that is still animating
+                adjRunId++;
+                adjAnimating = false;
+                adjMapAnimatingFlag = false;
                 adjTargetPerm = parsed.slice();
                 adjSeq = computeAdjacentSwapSequence(adjTargetPerm);
-                adjWorking = Array.from({ length: n }, (_, i) => i + 1);
+                adjWorking = Array.from({ length: adjN }, (_, i) => i + 1);
                 adjIndex = 0;
                 // initialize map state to the target permutation so the map starts with lines i → σ(i)
                 adjMapState = adjTargetPerm.slice();
@@ -2372,7 +2393,7 @@
             if (!elems || elems.length === 0) return;
             // Determine effective n from adj-n select if present
             let sel = document.getElementById('adj-n');
-            let m = (sel && parseInt(sel.value)) ? parseInt(sel.value) : n;
+            let m = (sel && parseInt(sel.value)) ? parseInt(sel.value) : adjN;
             // Base size for moderate n (e.g., n=6)
             const base = 20; // px (increased per request)
             // Reduce size slightly as n grows. Scale factor: -0.1px per extra element over 9
@@ -2556,7 +2577,7 @@
                 adjIndex++;
                 renderAdjArray(adjWorking);
                 // also update map state so visual stays consistent
-                if (!adjMapState || adjMapState.length < n) adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: n }, (_, i) => i + 1);
+                if (!adjMapState || adjMapState.length < adjN) adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: adjN }, (_, i) => i + 1);
                 const tmpm = adjMapState[aPos - 1];
                 adjMapState[aPos - 1] = adjMapState[bPos - 1];
                 adjMapState[bPos - 1] = tmpm;
@@ -2570,6 +2591,7 @@
             }
 
             adjAnimating = true;
+            const runId = adjRunId;
             const rectA = elA.getBoundingClientRect();
             const rectB = elB.getBoundingClientRect();
             const containerRect = document.getElementById('adj-array').getBoundingClientRect();
@@ -2614,6 +2636,7 @@
             const animB = elB.animate(keyframesB, { duration: duration, easing: 'linear', fill: 'forwards' });
 
             Promise.all([animA.finished, animB.finished, mapPromise]).then(() => {
+                if (runId !== adjRunId) return; // superseded by a new Decompose/Reset
                 // After animations, swap values in the model and re-render from model
                 const tmp = adjWorking[aPos - 1];
                 adjWorking[aPos - 1] = adjWorking[bPos - 1];
@@ -2636,7 +2659,7 @@
                 updateCrossings();
                 updateStepButtonTooltip();
             }).catch(() => {
-                adjAnimating = false;
+                if (runId === adjRunId) adjAnimating = false;
             });
         }
 
@@ -2676,7 +2699,7 @@
                 removeLeftmostTranspositionFromProduct(aPos, bPos);
 
                 // update map state
-                if (!adjMapState || adjMapState.length < n) adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: n }, (_, i) => i + 1);
+                if (!adjMapState || adjMapState.length < adjN) adjMapState = (adjTargetPerm && adjTargetPerm.slice()) || Array.from({ length: adjN }, (_, i) => i + 1);
                 const tmpm = adjMapState[aPos - 1];
                 adjMapState[aPos - 1] = adjMapState[bPos - 1];
                 adjMapState[bPos - 1] = tmpm;
@@ -2690,6 +2713,7 @@
             }
 
             adjAnimating = true;
+            const runId = adjRunId;
             const rectA = elA.getBoundingClientRect();
             const rectB = elB.getBoundingClientRect();
             const containerRect = document.getElementById('adj-array').getBoundingClientRect();
@@ -2732,6 +2756,7 @@
             const animB = elB.animate(keyframesB, { duration: duration, easing: 'linear', fill: 'forwards' });
 
             Promise.all([animA.finished, animB.finished, mapPromise]).then(() => {
+                if (runId !== adjRunId) return; // superseded by a new Decompose/Reset
                 // swap model to step back
                 const tmp = adjWorking[aPos - 1];
                 adjWorking[aPos - 1] = adjWorking[bPos - 1];
@@ -2753,7 +2778,7 @@
                 updateCrossings();
                 updateStepButtonTooltip();
             }).catch(() => {
-                adjAnimating = false;
+                if (runId === adjRunId) adjAnimating = false;
             });
         }
 
@@ -2791,8 +2816,11 @@
 
         function adjReset() {
             adjStopTimer();
+            adjRunId++;
+            adjAnimating = false;
+            adjMapAnimatingFlag = false;
             adjSeq = [];
-            adjWorking = Array.from({ length: n }, (_, i) => i + 1);
+            adjWorking = Array.from({ length: adjN }, (_, i) => i + 1);
             adjIndex = 0;
             adjTargetPerm = null;
             document.getElementById('adj-array').innerHTML = '';
@@ -2843,9 +2871,9 @@
         }
 
         function applyTransposition() {
+            const oldN = n;
             try {
                 const transN = parseInt(document.getElementById('trans-n').value);
-                const oldN = n;
                 n = transN;
 
                 const sigmaInput = document.getElementById('trans-perm-input').value.trim();
@@ -2952,6 +2980,8 @@
                 n = oldN;
             } catch (e) {
                 document.getElementById('trans-result').innerHTML = `<span style="color: #ff6b6b;">Error: ${e.message}</span>`;
+            } finally {
+                n = oldN;
             }
         }
 
@@ -2967,9 +2997,7 @@
 
         function updateCyclesN() {
             cyclesN = parseInt(document.getElementById('cycles-n').value);
-            if (cyclesPerm) {
-                visualiseCycles();
-            }
+            visualiseCycles();
         }
 
         // Update speed label when slider changes
@@ -2999,6 +3027,7 @@
         }
 
         function visualiseCycles() {
+            const oldN = n;
             try {
                 if (cyclesAnimationId) {
                     cancelAnimationFrame(cyclesAnimationId);
@@ -3008,13 +3037,12 @@
                 cyclesTotalProgressOffset = 0;
                 document.getElementById('cycles-animate-btn').textContent = 'Animate';
 
-                const oldN = n;
                 n = cyclesN;
 
                 const input = document.getElementById('cycles-perm-input').value.trim();
                 if (!input) {
                     cyclesPerm = Array.from({ length: cyclesN }, (_, i) => i + 1);
-                } else if (input.includes('(')) {
+                } else if (input.includes('(') || /^e$/i.test(input)) {
                     // cycle notation
                     cyclesPerm = parseCycleNotation(input);
                 } else {
@@ -3039,7 +3067,11 @@
                     </div>
                 `;
             } catch (e) {
+                // Drop the stale permutation so Animate cannot run it against the new n
+                cyclesPerm = null;
                 document.getElementById('cycles-result').innerHTML = `<span style="color: #ff6b6b;">Error: ${e.message}</span>`;
+            } finally {
+                n = oldN;
             }
         }
 

@@ -72,49 +72,55 @@ const ACTUAL_CUBES = [
 ];
 
 const FACE_AXES = [
-    [0, 0.8506508, 0.5257311], [0.8506508, 0.5257311, 0], [0.5257311, 0, 0.8506508],
-    [0, 0.8506508, -0.5257311], [0.5257311, 0, -0.8506508], [0.8506508, -0.5257311, 0]
-].map(v => new THREE.Vector3(...v));
+    [0, PHI, 1], [PHI, 1, 0], [1, 0, PHI],
+    [0, PHI, -1], [1, 0, -PHI], [PHI, -1, 0]
+].map(v => new THREE.Vector3(...v).normalize());
 
 const VERTEX_AXES = [
-    [0.5773503, 0.5773503, 0.5773503], [0.5773503, 0.5773503, -0.5773503],
-    [0.5773503, -0.5773503, 0.5773503], [0.5773503, -0.5773503, -0.5773503],
-    [0, 0.3568221, 0.9341724], [0.3568221, 0.9341724, 0], [0.9341724, 0, 0.3568221],
-    [0, 0.3568221, -0.9341724], [0.9341724, 0, -0.3568221], [0.3568221, -0.9341724, 0]
-].map(v => new THREE.Vector3(...v));
+    [1, 1, 1], [1, 1, -1],
+    [1, -1, 1], [1, -1, -1],
+    [0, INV_PHI, PHI], [INV_PHI, PHI, 0], [PHI, 0, INV_PHI],
+    [0, INV_PHI, -PHI], [PHI, 0, -INV_PHI], [INV_PHI, -PHI, 0]
+].map(v => new THREE.Vector3(...v).normalize());
 
 const EDGE_AXES = [
     [1, 0, 0], [0, 1, 0], [0, 0, 1],
     // Orbit of (INV_PHI/2, 1/2, PHI/2)
-    [0.309017, 0.5, 0.809017], [0.309017, 0.5, -0.809017],
-    [0.309017, -0.5, 0.809017], [0.309017, -0.5, -0.809017],
-    [0.809017, 0.309017, 0.5], [0.809017, 0.309017, -0.5],
-    [-0.809017, 0.309017, 0.5], [-0.809017, 0.309017, -0.5],
-    [0.5, 0.809017, 0.309017], [0.5, -0.809017, 0.309017],
-    [-0.5, 0.809017, 0.309017], [-0.5, -0.809017, 0.309017]
-].map(v => new THREE.Vector3(...v));
+    [INV_PHI / 2, 0.5, PHI / 2], [INV_PHI / 2, 0.5, -PHI / 2],
+    [INV_PHI / 2, -0.5, PHI / 2], [INV_PHI / 2, -0.5, -PHI / 2],
+    [PHI / 2, INV_PHI / 2, 0.5], [PHI / 2, INV_PHI / 2, -0.5],
+    [-PHI / 2, INV_PHI / 2, 0.5], [-PHI / 2, INV_PHI / 2, -0.5],
+    [0.5, PHI / 2, INV_PHI / 2], [0.5, -PHI / 2, INV_PHI / 2],
+    [-0.5, PHI / 2, INV_PHI / 2], [-0.5, -PHI / 2, INV_PHI / 2]
+].map(v => new THREE.Vector3(...v).normalize());
+
+// Slider mapping
+function sliderToSpeed(v) {
+    const t = (v - 1) / (100 - 1);
+    return 0.01 + t * (0.3 - 0.01);
+}
 
 // Mirror plane normals are perpendicular to each C2 (edge-midpoint) axis.
 // In Ih each mirror plane σ = (C2, -1), so the plane normal IS the C2 axis direction.
 // These 15 vectors are exactly the EDGE_AXES, verified to map all dodecahedron
 // vertices to vertices under reflection v → v − 2(v·n̂)n̂.
 const MIRROR_PLANES = [
-    { normal: new THREE.Vector3(1, 0, 0), label: 'σₓ' },
-    { normal: new THREE.Vector3(0, 1, 0), label: 'σᵧ' },
-    { normal: new THREE.Vector3(0, 0, 1), label: 'σ𝓏' },
+    { normal: new THREE.Vector3(1, 0, 0), label: 'σ<sub>x</sub>' },
+    { normal: new THREE.Vector3(0, 1, 0), label: 'σ<sub>y</sub>' },
+    { normal: new THREE.Vector3(0, 0, 1), label: 'σ<sub>z</sub>' },
     // Orbit of (1/(2φ), 1/2, φ/2) — 4 sign combinations × 3 cyclic permutations = 12
-    { normal: new THREE.Vector3(0.309017, 0.5, 0.809017), label: 'σ₁' },
-    { normal: new THREE.Vector3(0.309017, 0.5, -0.809017), label: 'σ₂' },
-    { normal: new THREE.Vector3(0.309017, -0.5, 0.809017), label: 'σ₃' },
-    { normal: new THREE.Vector3(0.309017, -0.5, -0.809017), label: 'σ₄' },
-    { normal: new THREE.Vector3(0.809017, 0.309017, 0.5), label: 'σ₅' },
-    { normal: new THREE.Vector3(0.809017, 0.309017, -0.5), label: 'σ₆' },
-    { normal: new THREE.Vector3(-0.809017, 0.309017, 0.5), label: 'σ₇' },
-    { normal: new THREE.Vector3(-0.809017, 0.309017, -0.5), label: 'σ₈' },
-    { normal: new THREE.Vector3(0.5, 0.809017, 0.309017), label: 'σ₉' },
-    { normal: new THREE.Vector3(0.5, -0.809017, 0.309017), label: 'σ₁₀' },
-    { normal: new THREE.Vector3(-0.5, 0.809017, 0.309017), label: 'σ₁₁' },
-    { normal: new THREE.Vector3(-0.5, -0.809017, 0.309017), label: 'σ₁₂' }
+    { normal: new THREE.Vector3(INV_PHI / 2, 0.5, PHI / 2), label: 'σ₁' },
+    { normal: new THREE.Vector3(INV_PHI / 2, 0.5, -PHI / 2), label: 'σ₂' },
+    { normal: new THREE.Vector3(INV_PHI / 2, -0.5, PHI / 2), label: 'σ₃' },
+    { normal: new THREE.Vector3(INV_PHI / 2, -0.5, -PHI / 2), label: 'σ₄' },
+    { normal: new THREE.Vector3(PHI / 2, INV_PHI / 2, 0.5), label: 'σ₅' },
+    { normal: new THREE.Vector3(PHI / 2, INV_PHI / 2, -0.5), label: 'σ₆' },
+    { normal: new THREE.Vector3(-PHI / 2, INV_PHI / 2, 0.5), label: 'σ₇' },
+    { normal: new THREE.Vector3(-PHI / 2, INV_PHI / 2, -0.5), label: 'σ₈' },
+    { normal: new THREE.Vector3(0.5, PHI / 2, INV_PHI / 2), label: 'σ₉' },
+    { normal: new THREE.Vector3(0.5, -PHI / 2, INV_PHI / 2), label: 'σ₁₀' },
+    { normal: new THREE.Vector3(-0.5, PHI / 2, INV_PHI / 2), label: 'σ₁₁' },
+    { normal: new THREE.Vector3(-0.5, -PHI / 2, INV_PHI / 2), label: 'σ₁₂' }
 ].map(p => { p.normal.normalize(); return p; });
 
 window.addEventListener('load', () => {
@@ -402,7 +408,7 @@ function setupUI() {
     MIRROR_PLANES.forEach((p, i) => {
         const btn = document.createElement('button');
         btn.className = 'btn';
-        btn.textContent = p.label;
+        btn.innerHTML = p.label;
         btn.style.width = '35px';
         btn.style.padding = '5px 0';
         btn.style.fontSize = '12px';
@@ -462,7 +468,7 @@ function setupUI() {
 
     const speedSlider = document.getElementById('speed-slider');
     const speedValue = document.getElementById('speed-value');
-    speedSlider.oninput = (e) => { CONFIG.animationSpeed = (parseInt(e.target.value) / 100) * 0.3 + 0.01; speedValue.textContent = CONFIG.animationSpeed.toFixed(2); };
+    speedSlider.oninput = (e) => { CONFIG.animationSpeed = sliderToSpeed(parseInt(e.target.value)); speedValue.textContent = CONFIG.animationSpeed.toFixed(2); };
 
 }
 
@@ -544,6 +550,7 @@ function performRotation(axis, angleDegrees) {
     const m = new THREE.Matrix4().makeRotationAxis(axis.clone().normalize(), THREE.MathUtils.degToRad(angleDegrees));
     targetMatrix.premultiply(m);
     isAnimating = true;
+    updatePermutationDisplay();
 }
 
 function performReflection(idx) {
@@ -555,6 +562,7 @@ function performReflection(idx) {
     postReflectionMatrix.copy(currentMatrix).premultiply(m);
     targetMatrix.copy(postReflectionMatrix);
     orientation *= -1; reflectionPhase = 0; isReflecting = true;
+    updatePermutationDisplay(); updateOrientationDisplay();
 }
 
 function performInversion() {
@@ -564,6 +572,7 @@ function performInversion() {
     postInversionMatrix.copy(currentMatrix).premultiply(m);
     targetMatrix.copy(postInversionMatrix);
     orientation *= -1; inversionPhase = 0; isInverting = true;
+    updatePermutationDisplay(); updateOrientationDisplay();
 }
 
 function animate() {
@@ -681,7 +690,7 @@ function updatePermutationDisplay() {
 
 function updateOrientationDisplay() {
     const text = document.getElementById('orientation-text');
-    if (orientation === 1) {
+    if (targetMatrix.determinant() > 0) {
         text.textContent = 'Orientation: +1';
         text.style.color = '#69f0ae';
     } else {

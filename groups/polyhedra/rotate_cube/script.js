@@ -513,8 +513,8 @@ function setupUI() {
     // Rotation buttons
     document.querySelectorAll('.btn[data-axis]').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const axisName = e.target.dataset.axis;
-            const angle = parseFloat(e.target.dataset.angle);
+            const axisName = btn.dataset.axis;
+            const angle = parseFloat(btn.dataset.angle);
             let axis = new THREE.Vector3();
 
             switch (axisName) {

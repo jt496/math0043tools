@@ -182,7 +182,7 @@
 
         <div class="controls">
             <label for="n">n =</label>
-            <input id="n" type="number" min="2" value="10">
+            <input id="n" type="number" min="2" max="200" value="10" title="n from 2 to 200">
             <button id="build" class="primary">Build ℤ<sub>n</sub></button>
             <div style="margin-left:auto; color:var(--muted); font-size:14px">Click a row of the table to show subgroup
                 generated
@@ -315,7 +315,7 @@
         // Wire up
         document.getElementById('build').addEventListener('click', () => {
             const n = parseInt(document.getElementById('n').value);
-            if (isNaN(n) || n < 2) { alert('Enter integer n≥2'); return }
+            if (isNaN(n) || n < 2 || n > 200) { alert('Enter integer n with 2 ≤ n ≤ 200'); return }
             document.getElementById('units-n-val').textContent = n;
             const elems = elements(n);
             renderUnitsList(elems);

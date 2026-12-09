@@ -34,6 +34,7 @@ let relAnimState = { active: false, reqId: null, intervalId: null, isDeformed: f
 let isUpdatingTiling = false;
 let lastTranslationSequence = null;
 let animationSpeedMultiplier = 1.0;
+let currentParams = { l: 2, m: 3, n: 7 }; // the (l, m, n) of the tiling currently drawn
 
 // Animation State
 let animationState = {
@@ -147,6 +148,7 @@ function setupEventListeners() {
         updateRelLinkStyles();
     });
     redrawBtn.addEventListener('click', () => {
+        if (!validateParams()) return;
         updateInfo();
         updateTiling();
         redrawBtn.textContent = 'Redraw';
@@ -176,6 +178,21 @@ function setupEventListeners() {
             relAnimState.pause = Math.floor(newDuration / 6);
         });
     }
+}
+
+// l, m, n must be integers >= 2; show a message and return false otherwise.
+function validateParams() {
+    const errorEl = document.getElementById('param-error');
+    const ok = ['l-val', 'm-val', 'n-val'].every(id => {
+        const raw = document.getElementById(id).value.trim();
+        const v = Number(raw);
+        return raw !== '' && Number.isInteger(v) && v >= 2;
+    });
+    if (errorEl) {
+        errorEl.textContent = ok ? '' : 'l, m and n must be whole numbers, each at least 2.';
+        errorEl.style.display = ok ? 'none' : 'block';
+    }
+    return ok;
 }
 
 function updateInfo() {
@@ -218,6 +235,7 @@ function updateInfo() {
 function updateTiling() {
     isUpdatingTiling = true;
     const { l, m, n, geometry } = updateInfo();
+    currentParams = { l, m, n };
 
     // Stop any running relation animation and dispose all highlight GPU resources
     clearHighlights();
@@ -245,7 +263,9 @@ function updateTiling() {
     // Show overlay, then defer the heavy computation so the browser paints first
     const overlay = document.getElementById('tiling-overlay');
     overlay.classList.remove('hidden');
-    setTimeout(() => {
+    // Drop any build still pending so a fast double-click cannot stack two tilings
+    clearTimeout(animationState.redrawTimeout);
+    animationState.redrawTimeout = setTimeout(() => {
         generateTiling(l, m, n, geometry);
         overlay.classList.add('hidden');
         isUpdatingTiling = false;
@@ -570,9 +590,8 @@ function playSequence(gensArray) {
 
 function startRelationAnimation(rel) {
     if (!generatorVerts) return;
-    const l = parseInt(document.getElementById('l-val').value) || 2;
-    const m = parseInt(document.getElementById('m-val').value) || 2;
-    const n = parseInt(document.getElementById('n-val').value) || 2;
+    // Use the parameters of the tiling on screen, not whatever is typed in the inputs
+    const { l, m, n } = currentParams;
     const relInfo = {
         ab: { gens: ['a', 'b'], order: l },
         bc: { gens: ['b', 'c'], order: m },
@@ -797,7 +816,8 @@ function playMobiusFlow(seq) {
     }
 
     relAnimState.animStart = performance.now();
-    relAnimState.duration = 4000 / animationSpeedMultiplier;
+    // Separate from relAnimState.duration, which times the relation flips
+    relAnimState.flowDuration = 4000 / animationSpeedMultiplier;
     relAnimState.phase = 'mobius_flow';
 
     // Set up trajectory visualization
@@ -872,7 +892,7 @@ function playMobiusFlow(seq) {
 function animateMobiusFlowStep(time) {
     if (!relAnimState.active) return;
     const elapsed = time - relAnimState.animStart;
-    let t = Math.min(1, Math.max(0, elapsed / relAnimState.duration));
+    let t = Math.min(1, Math.max(0, elapsed / relAnimState.flowDuration));
     const easeT = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
 
     const type = relAnimState.type;

@@ -385,7 +385,7 @@
          residual. Right: everything you touch. -->
     <div id="sidebar">
         <a href="../index.html" class="back-link">&larr; Calculus of Variations</a>
-        <h1>Gradient Descent</h1>
+        <h1>The Direct Method</h1>
 
         <p>Elsewhere in this course we find a minimiser <em>indirectly</em>: assume one exists,
             derive the Euler&ndash;Lagrange equation, and solve that ODE. The <strong>direct method</strong>
@@ -399,7 +399,7 @@
             is found by successive improvement, one small correction at a time.</p>
 
         <h3>Turning \(I[y]\) into an ordinary function</h3>
-        <p>Replace the curve by an \(N\)-node polyline on \(x_k=a+kh\). Pin \(y_0\) and \(y_N\) at the
+        <p>Replace the curve by a polyline with \(N\) segments, on the nodes \(x_k=a+kh\). Pin \(y_0\) and \(y_N\) at the
             boundary values; the interior heights \(y_1,\dots,y_{N-1}\) are just \(N-1\) real numbers.</p>
 
         <p>A polyline is a curve like any other, so \(I\) has a value on it. To estimate this we split the integral into pieces, one per
@@ -531,7 +531,7 @@
         <h3>Why \(I_N\) does not equal \(I\)</h3>
         <p class="note">Even once the descent has converged, \(I_N\) differs from \(I\) in the fourth
             decimal or so, and can land on either side of it. That is not a failed minimisation: a
-            polyline with \(N\) nodes cannot be the exact curve, so \(I_N\to I\) only as
+            polyline with \(N\) segments cannot be the exact curve, so \(I_N\to I\) only as
             \(N\to\infty\). Drag \(N\) upwards and watch the difference shrink.</p>
 
         <h3>Relation to the stationarity page</h3>
@@ -565,7 +565,7 @@
 
         <div class="control-group">
             <label for="n-slider">
-                <span>Nodes \(N\)</span>
+                <span>Segments \(N\)</span>
                 <span id="n-display" style="color: var(--primary); font-size: 1.2rem;">40</span>
             </label>
             <input type="range" id="n-slider" min="4" max="80" step="1" value="40">
@@ -587,7 +587,7 @@
             <label><span>Where the descent has got to</span></label>
             <div class="readout"><span class="k">\(I_N\) &mdash; polyline found</span>
                 <span class="v" id="out-in">&mdash;</span></div>
-            <div class="readout"><span class="k">\(I\) &mdash; exact minimiser</span>
+            <div class="readout"><span class="k">\(I\) &mdash; <span id="exact-word">exact minimiser</span></span>
                 <span class="v" id="out-iexact">&mdash;</span></div>
             <div class="readout"><span class="k">difference \(I_N-I\)</span>
                 <span class="v" id="out-gap">&mdash;</span></div>
@@ -617,12 +617,12 @@
             </p>
 
             <p class="note" style="margin-bottom: 14px;">
-                This panel runs at its own node count, set below and starting at four, on the curve you
+                This panel runs at its own number of segments, set below and starting at four, on the curve you
                 are descending resampled that coarsely &mdash; at the working \(N\) a segment is far too
                 short to see anything. Watch whether the blue curve comes out straight or bent. Where
                 \(F\) is straight along the segment, measuring in the middle catches its average exactly
                 and the rectangle is right however coarse the polyline; where \(F\) bends, the rectangle
-                misses, and the miss shrinks as you add nodes.
+                misses, and the miss shrinks as you add segments.
             </p>
 
             <div class="seg-plots">
@@ -632,7 +632,7 @@
 
             <div class="control-group" style="margin-top: 16px;">
                 <label for="seg-n-slider">
-                    <span>Nodes in this illustration</span>
+                    <span>Segments in this illustration</span>
                     <span id="seg-n" style="color: var(--primary); font-size: 1.1rem;">4</span>
                 </label>
                 <input type="range" id="seg-n-slider" min="2" max="16" step="1" value="4">
@@ -671,7 +671,8 @@
 
         // ── The catenoid and the cycloid, solved once ────────────────────────
         // Soap film y(±1)=R: y = cosh(μx)/μ with cosh(μ)/μ = R. Two roots either
-        // side of the minimum at μ₀≈1.19968; the smaller one is the minimiser.
+        // side of the minimum at μ₀≈1.19968; the smaller one is the stable catenoid, a
+        // LOCAL minimiser only: at R = 1.6 the two discs have less area (2.56 < 2.94).
         const SOAP_R = 1.6;
         const SOAP_MU = bisect(m => Math.cosh(m) / m - SOAP_R, 1e-9, 1.19968);
 
@@ -744,11 +745,12 @@
                 exact:  x => Math.cosh(SOAP_MU * x) / SOAP_MU,
                 exactP: x => Math.sinh(SOAP_MU * x),
                 indepName: 'x', unknownName: 'y',
+                local: true,
                 note: 'Area (over \\(2\\pi\\)) of the surface of revolution, the problem behind ' +
                       '<a href="../soap_bubbles/index.html" style="color:var(--accent-blue)">Soap Bubbles</a>. ' +
                       'Starting from the cylinder \\(y\\equiv R\\), the film pinches inwards to the catenoid ' +
                       '\\(y=\\cosh(\\mu x)/\\mu\\). Of the two catenoids solving \\(\\cosh\\mu/\\mu=R\\) the ' +
-                      'descent finds the shallower one \u2014 the stable minimiser \u2014 on its own.'
+                      'descent finds the shallower one \u2014 the stable one, a local minimiser \u2014 on its own.'
             },
             {
                 id: 'brach',
@@ -759,7 +761,7 @@
                 Fp: (t, u, p) => p / (Math.sqrt(1 + p * p) * Math.sqrt(t)),
                 speed: 220,
                 exact:  y => BR_R * (brT(y) - Math.sin(brT(y))),
-                exactP: y => { const t = brT(y); return t < 1e-9 ? 0 : Math.sin(t) / (1 - Math.cos(t)); },
+                exactP: y => { const t = brT(y); return t < 1e-9 ? 0 : (1 - Math.cos(t)) / Math.sin(t); },
                 swapAxes: true,
                 indepName: 'depth y', unknownName: 'x (horizontal)',
                 // Quadrature would hit the singularity at y=0, but along the
@@ -959,7 +961,7 @@
 
             const sw = problem.swapAxes;
             const curveTraces = [
-                { x: sw ? fy : fx, y: sw ? fx : fy, mode: 'lines', name: 'exact minimiser',
+                { x: sw ? fy : fx, y: sw ? fx : fy, mode: 'lines', name: problem.local ? 'exact local minimiser' : 'exact minimiser',
                   line: { color: '#94a3b8', width: 2, dash: 'dash' } },
                 { x: sw ? Array.from(y) : xs, y: sw ? xs : Array.from(y),
                   mode: 'lines+markers', name: 'polyline',
@@ -1022,8 +1024,8 @@
                 v.className = 'verdict warn';
                 v.innerHTML = '<strong>Stopped.</strong> Even after repeated halving, no step size makes ' +
                     '\\(I_N\\) smaller, so the descent can go no further at this arithmetic precision. ' +
-                    'The largest step that is safe to take shrinks like \\(h^2\\), so this happens sooner ' +
-                    'for large \\(N\\). Try fewer nodes.';
+                    'The largest step that is safe to take shrinks in proportion to \\(h\\), so this happens ' +
+                    'sooner for large \\(N\\). Try fewer segments.';
             } else if (running) {
                 v.className = 'verdict';
                 v.innerHTML = 'Every node is moving against its own \\(\\partial I_N/\\partial y_j\\). ' +
@@ -1075,7 +1077,7 @@
         let segK = 1, segN = 4, segY = null, segH = 0;
 
         /**
-         * The illustration runs at its own, coarser node count: at the working N
+         * The illustration runs at its own, coarser segment count: at the working N
          * a segment is too short for F to change visibly along it, and the
          * rectangle and the curve sit on top of one another. Resample the curve
          * being descended onto segN segments — it is piecewise linear, so this
@@ -1182,6 +1184,7 @@
         function segOpen() {
             running = false; syncRunButton();
             if (raf) cancelAnimationFrame(raf);
+            draw();                             // refresh the verdict now we have paused
             // This is an explainer, not a workspace: always open at the coarse
             // setting that makes the rectangle legible, whatever was left behind.
             segN = SEG_N_DEFAULT;
@@ -1229,6 +1232,7 @@
             problem = PROBLEMS[parseInt($('problem-select').value, 10)];
             running = false; syncRunButton();
             $('problem-note').innerHTML = problem.note;
+            $('exact-word').textContent = problem.local ? 'local minimiser' : 'exact minimiser';
             stepsPerFrame = problem.speed;
             $('speed-slider').value = String(stepsPerFrame);
             $('speed-display').textContent = String(stepsPerFrame);
@@ -1260,7 +1264,10 @@
             running = !running;
             syncRunButton();
             if (running) raf = requestAnimationFrame(frame);
-            else if (raf) cancelAnimationFrame(raf);
+            else {
+                if (raf) cancelAnimationFrame(raf);
+                draw();                         // so the verdict stops saying "moving"
+            }
         });
         // One click does exactly what one animation frame does — the same batch
         // of steps, plotted once at the end — so Redraw and Descend differ only
@@ -1274,6 +1281,7 @@
             }
             if (maxResidual() < CONVERGED) converged = true;
             draw();
+            syncRunButton();
         });
         $('btn-reset').addEventListener('click', () => {
             running = false; syncRunButton(); reset();

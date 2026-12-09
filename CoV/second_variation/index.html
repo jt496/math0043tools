@@ -297,7 +297,7 @@
 
         @media (max-width: 780px) {
             body { flex-direction: column; }
-            #plot-container { height: 80vh; }
+            #plot-container { height: 80vh; flex: none; }
             #controls { width: auto; height: auto; border-left: none; box-shadow: none; }
         }
     </style>
@@ -394,7 +394,7 @@
 
             <p class="note">The first-order term is also not <em>quite</em> zero, and that is what the
                 residual in the panel measures. This page plots the curve that solves
-                Euler&ndash;Lagrange exactly, and such a curve is only \(O(h)\)-stationary for the
+                Euler&ndash;Lagrange exactly, and such a curve is only \(O(h^2)\)-stationary for the
                 discretised \(I_N\), so \(\varepsilon\,\nabla I_N\!\cdot v\) is small rather than
                 absent: about \(8\times10^{-5}\) for the fat-necked film at \(N=60\), against a
                 quadratic coefficient of \(0.58\). Raise \(N\) and it falls; for the oscillator,
@@ -419,8 +419,8 @@
             is the <em>Legendre</em> condition, which is pointwise; that the interval contains no
             <em>conjugate point</em> is the <em>Jacobi</em> condition, which is global. The single
             number \(\kappa_1\) merges them &mdash; but the eigenvector tells you which has failed. A
-            smooth, one-signed bump, with \(\kappa_1\) staying put as \(N\) grows, is a conjugate
-            point: that is the thin-necked film. A zigzag alternating at every node, with
+            smooth, one-signed bump that keeps its shape as \(N\) grows, with \(\kappa_1\) keeping
+            its sign while shrinking like \(1/N\), is a conjugate point: that is the thin-necked film. A zigzag alternating at every node, with
             \(\kappa_1\) growing without bound, is Legendre failing: that is \(\int(y')^3\).</p>
 
         <h3>Where this sits</h3>
@@ -724,8 +724,8 @@
                 Fy: () => 0,
                 Fp: (x, y, p) => 3 * p * p,
                 exact: x => -x,
-                // kappa_1 here is of order N, not order 1, so the useful range
-                // of epsilon is far smaller than for the other four.
+                // kappa_1 here is of order N, not order 1/N as for the other
+                // four, so the useful range of epsilon is far smaller.
                 epsMax: 0.03,
                 note: 'The functional the ' +
                       '<a href="../euler_lagrange/index.html" style="color:var(--accent-blue)">first ' +
@@ -882,12 +882,15 @@
         }
 
         // ── Wiring ──────────────────────────────────────────────────────────
+        // Two decimals would read 0.00 across most of the cubic's tiny range.
+        const epsText = () => eps.toFixed(problem.epsMax < 0.1 ? 4 : 2);
+
         function syncEpsSlider() {
             const s = $('eps-slider');
             s.min = String(-problem.epsMax); s.max = String(problem.epsMax);
             s.step = String(problem.epsMax / 100);
             s.value = String(eps);
-            $('eps-display').textContent = eps.toFixed(2);
+            $('eps-display').textContent = epsText();
         }
 
         function loadProblem() {
@@ -928,7 +931,7 @@
         });
         $('eps-slider').addEventListener('input', e => {
             eps = parseFloat(e.target.value);
-            $('eps-display').textContent = eps.toFixed(2);
+            $('eps-display').textContent = epsText();
             draw();
         });
         $('n-slider').addEventListener('input', e => {

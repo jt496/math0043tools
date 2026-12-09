@@ -32,7 +32,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
 
     <!-- Load 3d-force-graph before Three.js to avoid initialization conflict -->
-    <script src="https://unpkg.com/3d-force-graph"></script>
+    <script src="https://unpkg.com/3d-force-graph@1.80.3/dist/3d-force-graph.min.js"></script>
     <script>delete window.__THREE__;</script>
     <!-- Standalone Three.js for OrbitControls and main app logic -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -223,9 +223,11 @@
 
                     <div class="rotation-category">
                         <span class="label">Face Rotations (Order 4)</span>
-                        <button class="btn" data-axis="x" data-angle="90" style="border-color: #ff3300;">X</button>
-                        <button class="btn" data-axis="y" data-angle="90" style="border-color: #448aff;">Y</button>
-                        <button class="btn" data-axis="z" data-angle="90" style="border-color: #69f0ae;">Z</button>
+                        <div class="btn-row">
+                            <button class="btn" data-axis="x" data-angle="90" style="border-color: #ff3300;">X</button>
+                            <button class="btn" data-axis="y" data-angle="90" style="border-color: #448aff;">Y</button>
+                            <button class="btn" data-axis="z" data-angle="90" style="border-color: #69f0ae;">Z</button>
+                        </div>
                     </div>
                 </div>
 
@@ -239,7 +241,7 @@
                         <button class="btn" data-axis="diag3" data-angle="120"
                             style="border-color: #ffff00;">D₃</button>
                         <button class="btn" data-axis="diag4" data-angle="120"
-                            style="border-color: #ff8800;">D₄</button>
+                            style="border-color: #76ff03;">D₄</button>
                     </div>
                 </div>
 
@@ -334,7 +336,7 @@
             function toggle() { overlay.classList.toggle('panel-expanded'); }
             handle.addEventListener('click', toggle);
             var hdr = overlay.querySelector('header');
-            if (hdr) { hdr.style.cursor = 'pointer'; hdr.addEventListener('click', toggle); }
+            if (hdr) { hdr.style.cursor = 'pointer'; hdr.addEventListener('click', function (e) { if (e.target.closest('.poly-switch')) return; toggle(); }); }
             // Auto-hide panel on button press; delay the action until collapse finishes.
             // Runs in capture phase to fire before Subgroup Builder's stopImmediatePropagation.
             var controls = overlay.querySelector('.controls-section');

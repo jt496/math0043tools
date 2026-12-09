@@ -254,16 +254,18 @@
             line-height: 1.55;
         }
 
-        /* Below three-column width, drop the prose under the plots. */
+        /* On a narrow screen, stack everything: title, then the slider, then
+           the plots directly under it (so the two are on screen together), and
+           the prose last. The sidebar's box is dissolved so that its children
+           can be reordered around the plots. */
         @media (max-width: 1000px) {
             body { flex-direction: column; height: auto; overflow: auto; }
-            #sidebar {
-                width: auto; height: auto; max-height: none;
-                border-right: none;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                box-shadow: none;
-            }
-            #plot-container { height: 88vh; }
+            #sidebar { display: contents; }
+            #sidebar > * { order: 3; margin-left: 20px; margin-right: 20px; }
+            #sidebar > .back-link { order: 0; align-self: flex-start; margin-top: 20px; }
+            #sidebar > h1 { order: 0; }
+            #sidebar > .control-group { order: 1; margin-top: 0; margin-bottom: 12px; }
+            #plot-container { order: 2; height: 62vh; min-height: 340px; }
         }
 
         .readout {
@@ -320,7 +322,7 @@
 
 
         <div class="control-group">
-            <label>
+            <label for="c-slider">
                 <span>Ratio \(c = a / h\)</span>
                 <span id="c-value-display" style="color: var(--primary); font-size: 1.2rem;">1.00</span>
             </label>
@@ -529,10 +531,12 @@
             let v = parseFloat(slider.value);
             let c;
 
+            // The slider stop 29.5 is the one nearest vSnap; read it as exactly
+            // c = pi/2. Nothing wider than that one stop is snapped here, so the
+            // arrow keys can step straight through it.
             const vSnap = 25 * Math.log10(4.5 * Math.PI + 1);
-            if (Math.abs(v - vSnap) < 1.5) { // Increased snap range for better 'feel'
+            if (Math.abs(v - vSnap) < 0.06) {
                 v = vSnap;
-                slider.value = v;
             }
 
             if (v >= 100) {
@@ -653,6 +657,7 @@
         }
 
         let animationId = null;
+        let endTimeoutId = null;
         let isAnimating = false;
         const releaseBtn = document.getElementById('release-btn');
 
@@ -660,6 +665,10 @@
             if (animationId) {
                 cancelAnimationFrame(animationId);
                 animationId = null;
+            }
+            if (endTimeoutId) {
+                clearTimeout(endTimeoutId);
+                endTimeoutId = null;
             }
             isAnimating = false;
             releaseBtn.disabled = false;
@@ -676,7 +685,8 @@
             const r = (c === Infinity) ? 20 : (c <= 0 ? 0.5 : h / (1 - Math.cos(thetaStar)));
             const g = 9.81;
 
-            if (thetaStar <= 0) return;
+            // c = 0 is the vertical drop: no cycloid, just free fall y = g t^2 / 2.
+            const freeFall = (thetaStar <= 0);
 
             isAnimating = true;
             releaseBtn.disabled = true;
@@ -695,7 +705,7 @@
             // Thus theta(t) = sqrt(g/r) * t. Simple harmonic-like motion in theta!
 
             const omega = Math.sqrt(g / r);
-            const totalTime = thetaStar / omega;
+            const totalTime = freeFall ? Math.sqrt(2 * h / g) : thetaStar / omega;
 
             function animate(timestamp) {
                 if (!startTime) startTime = timestamp;
@@ -703,16 +713,16 @@
 
                 if (progress >= totalTime) {
                     // Snap to end
-                    const finalX = r * (thetaStar - Math.sin(thetaStar));
-                    const finalY = r * (1 - Math.cos(thetaStar));
+                    const finalX = freeFall ? 0 : r * (thetaStar - Math.sin(thetaStar));
+                    const finalY = freeFall ? h : r * (1 - Math.cos(thetaStar));
                     Plotly.restyle('curve-plot-div', { x: [[finalX]], y: [[finalY]] }, [2]);
-                    setTimeout(stopAnimation, 500);
+                    endTimeoutId = setTimeout(stopAnimation, 500);
                     return;
                 }
 
                 const currentTheta = omega * progress;
-                const px = r * (currentTheta - Math.sin(currentTheta));
-                const py = r * (1 - Math.cos(currentTheta));
+                const px = freeFall ? 0 : r * (currentTheta - Math.sin(currentTheta));
+                const py = freeFall ? 0.5 * g * progress * progress : r * (1 - Math.cos(currentTheta));
 
                 Plotly.restyle('curve-plot-div', { x: [[px]], y: [[py]] }, [2]);
                 animationId = requestAnimationFrame(animate);
@@ -722,6 +732,22 @@
         });
 
         slider.addEventListener('input', updatePlot);
+
+        // Letting go of a mouse or touch drag a few pixels from the pi/2 mark
+        // lands on it. Only a release does this, never the arrow keys, so no
+        // slider stop is out of reach.
+        let pointerDown = false;
+        slider.addEventListener('pointerdown', () => { pointerDown = true; });
+        slider.addEventListener('keydown', () => { pointerDown = false; });
+        slider.addEventListener('change', () => {
+            if (!pointerDown) return;
+            pointerDown = false;
+            if (Math.abs(parseFloat(slider.value) - 29.5) < 0.75) {
+                slider.value = 29.5;
+                updatePlot();
+            }
+        });
+
         updatePlot();
     </script>
 </body>

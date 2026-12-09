@@ -32,7 +32,6 @@
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <div class="presentation">
 
         <!-- Slide 1: Title -->
@@ -67,7 +66,7 @@
             <div class="slide-content">
                 <div class="two-column" style="align-items:center; gap:28px;">
                     <div style="max-width:500px;">
-                        <img src="images/Emmy_Noether.jpg" alt="Emmy Noether"
+                        <img src="images/Emmy_Noether.jpg" alt="Emmy Noether" loading="lazy" decoding="async"
                             style="width:100%; height:auto; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.45);" />
                         <div style="color:var(--text-muted); margin-top:8px; text-align:center;">Emmy Noether
                             (1882–1935)</div>
@@ -135,7 +134,7 @@
                                 What if you want to
                                 <strong>
                                     maximize the area</strong>
-                                under the curve (subject it having a fixed length)?
+                                under the curve (subject to it having a fixed length)?
                             </li>
                         </ul>
                     </div>
@@ -219,7 +218,7 @@
 
                     <div style="flex:0 0 24%; max-width:24%; text-align:center;">
                         <figure style="margin:0;">
-                            <img src="images/Johann_Bernoulli.jpg" alt="Johann Bernoulli"
+                            <img src="images/Johann_Bernoulli.jpg" alt="Johann Bernoulli" loading="lazy" decoding="async"
                                 style="width:100%; max-width:300px; height:auto; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
                             <figcaption style="font-size:1rem; color:var(--text-muted); margin-top:10px;">Johann
                                 Bernoulli</figcaption>
@@ -230,25 +229,25 @@
                         <div
                             style="display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:18px; justify-items:center; align-items:start;">
                             <figure class="fragment" style="text-align:center; margin:0; width:100%; max-width:260px;">
-                                <img src="images/Newton.jpg" alt="Newton"
+                                <img src="images/Newton.jpg" alt="Newton" loading="lazy" decoding="async"
                                     style="width:100%; height:auto; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
                                 <figcaption style="font-size:1rem; color:var(--text-muted); margin-top:8px;">Newton
                                 </figcaption>
                             </figure>
                             <figure class="fragment" style="text-align:center; margin:0; width:100%; max-width:260px;">
-                                <img src="images/Leibniz.jpg" alt="Leibniz"
+                                <img src="images/Leibniz.jpg" alt="Leibniz" loading="lazy" decoding="async"
                                     style="width:100%; height:auto; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
                                 <figcaption style="font-size:1rem; color:var(--text-muted); margin-top:8px;">Leibniz
                                 </figcaption>
                             </figure>
                             <figure class="fragment" style="text-align:center; margin:0; width:100%; max-width:260px;">
-                                <img src="images/Hopital.jpg" alt="L'Hôpital"
+                                <img src="images/Hopital.jpg" alt="L'Hôpital" loading="lazy" decoding="async"
                                     style="width:100%; height:auto; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
                                 <figcaption style="font-size:1rem; color:var(--text-muted); margin-top:8px;">L'Hôpital
                                 </figcaption>
                             </figure>
                             <figure class="fragment" style="text-align:center; margin:0; width:100%; max-width:260px;">
-                                <img src="images/Jakob_Bernoulli.jpg" alt="Jakob Bernoulli"
+                                <img src="images/Jakob_Bernoulli.jpg" alt="Jakob Bernoulli" loading="lazy" decoding="async"
                                     style="width:100%; height:auto; object-fit:cover; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.5);" />
                                 <figcaption style="font-size:1rem; color:var(--text-muted); margin-top:8px;">Jakob
                                     Bernoulli</figcaption>
@@ -1109,7 +1108,7 @@
         <div class="slide" data-slide="the-idea-of-variations">
             <div class="slide-header">
                 <div class="slide-number">
-                    The Euler-Lagrange Equation • Slide 19
+                    The Euler-Lagrange Equation
                 </div>
                 <h1 class="slide-title">
                     The Idea of Variations
@@ -1795,7 +1794,7 @@
                 </h1>
             </div>
             <div class="slide-content">
-                <div class="two-column" style="grid-template-columns: 40% 60%;">
+                <div class="two-column" style="grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);">
                     <div>
                         <div class="step fragment">
                             <p>
@@ -1843,7 +1842,7 @@
                 </h1>
             </div>
             <div class="slide-content">
-                <div class="two-column" style="grid-template-columns: 40% 60%;">
+                <div class="two-column" style="grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);">
                     <div>
                         <p class="fragment">
                             Two masses \(m_1, m_2\) interacting via gravity.
@@ -1859,7 +1858,7 @@
                         </div>
                         <div class="fragment">
                             <p>
-                                Reduce to
+                                In the centre-of-mass frame, reduce to the
                                 <strong>
                                     relative coordinate
                                 </strong>
@@ -1921,7 +1920,7 @@
                 </p>
             </div>
             <div class="slide-content">
-                <div class="two-column" style="grid-template-columns: 40% 60%;">
+                <div class="two-column" style="grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);">
                     <div>
                         <p class="fragment">
                             Three point masses interacting via gravity.
@@ -1957,10 +1956,10 @@
                                         Periodic Figure-8
                                     </option>
                                     <option value="lagrange">
-                                        Lagrange (Stable)
+                                        Hierarchical (Stable)
                                     </option>
                                     <option value="lunar_escape">
-                                        Lagrange (Lunar Escape)
+                                        Hierarchical (Lunar Escape)
                                     </option>
                                     <option value="chaotic">
                                         Chaotic
@@ -2014,7 +2013,7 @@
                 </p>
             </div>
             <div class="slide-content">
-                <div class="two-column" style="grid-template-columns: 40% 60%;">
+                <div class="two-column" style="grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);">
                     <div>
                         <p class="fragment">
                             Beyond three bodies, periodic solutions become

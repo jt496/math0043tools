@@ -450,13 +450,13 @@ function applyRotation(k) {
 }
 
 function startAnimation(axis, angle) {
-    // If already animating, commit the current state
+    // If already animating, finish that move first so the next one
+    // starts from a symmetry position
     if (isAnimating) {
-        // Snap to current visual state as new start
-        animStartQuat.copy(polygonGroup.quaternion);
-    } else {
-        animStartQuat.copy(polygonGroup.quaternion);
+        const finishQ = new THREE.Quaternion().setFromAxisAngle(animAxis, animTargetAngle);
+        polygonGroup.quaternion.copy(animStartQuat).premultiply(finishQ);
     }
+    animStartQuat.copy(polygonGroup.quaternion);
 
     animAxis.copy(axis);
     animTargetAngle = angle;
