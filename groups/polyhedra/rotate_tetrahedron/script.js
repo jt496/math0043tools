@@ -141,6 +141,7 @@ function setupRepPanel() {
     if (!window.RepPanel) return;
     RepPanel.attach({
         groupName: 'A₄',
+        converseExample: 'the 120° rotations form two <em>different</em> classes, both with character 0',
         getQuaternion: () => targetQuaternion,
         generators: [
             ...VERTICES.map(v => ({ axis: [v.x, v.y, v.z], angle: 120 })),

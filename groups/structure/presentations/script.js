@@ -920,7 +920,7 @@ const GROUP_PRESETS = {
     C5: { label: 'C\u2085 \u2014 Cyclic (order 5)', gens: 'r', rels: 'r^5' },
     C6: { label: 'C\u2086 \u2014 Cyclic (order 6)', gens: 'r', rels: 'r^6' },
     C2xC2: { label: 'C\u2082\u00d7C\u2082 \u2014 Klein four (order 4)', gens: 'a, b', rels: 'a^2, b^2, ba = ab' },
-    S3: { label: 'S\u2083 \u2014 Symmetric (order 6)', gens: 'r, s', rels: 'r^3, s^2, sr = r^2s' },
+    S3: { label: 'D\u2083 \u2245 S\u2083 \u2014 Dihedral / symmetric (order 6)', gens: 'r, s', rels: 'r^3, s^2, sr = r^2s' },
     D4: { label: 'D\u2084 \u2014 Dihedral (order 8)', gens: 'r, s', rels: 'r^4, s^2, sr = r^3s' },
     D5: { label: 'D\u2085 \u2014 Dihedral (order 10)', gens: 'r, s', rels: 'r^5, s^2, sr = r^4s' },
     D6: { label: 'D\u2086 \u2014 Dihedral (order 12)', gens: 'r, s', rels: 'r^6, s^2, sr = r^5s' },
@@ -946,7 +946,7 @@ const GROUP_PRESETS = {
     S7: { label: 'S\u2087 \u2014 Symmetric (order 5040)', gens: 'a, b', rels: 'a^2, b^7, (ab)^6, (aBab)^3, (aB^2ab^2)^2' },
     SL23: { label: 'SL(2,3) \u2014 Special linear (order 24)', gens: 'a, b', rels: 'a^3 = b^3, b^3 = (ab)^2' },
     PSL23: { label: 'PSL(2,3) \u2014 Projective special linear (order 12)', gens: 'a, b', rels: 'a^2, b^3, (ab)^3' },
-    SL25: { label: 'SL(2,5) \u2014 Special linear (order 120)', gens: 'a, b', rels: 'a^2 = b^3, b^3 = (ab)^5, a^4 = 1' },
+    SL25: { label: 'SL(2,5) \u2014 Special linear (order 120)', gens: 'a, b', rels: 'a^2 = b^3, b^3 = (ab)^5, a^4' },
     PSL25: { label: 'PSL(2,5) \u2014 Projective special linear (order 60)', gens: 'a, b', rels: 'a^2, b^3, (ab)^5' },
     SL27: { label: 'SL(2,7) \u2014 Special linear (order 336)', gens: 'a, b', rels: 'a^2 = b^3, b^3 = (ab)^7, b^3 = [a, b]^4' },
     PSL27: { label: 'PSL(2,7) \u2014 Projective special linear (order 168)', gens: 'a, b', rels: 'a^2, b^3, (ab)^7, [a, b]^4' }

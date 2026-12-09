@@ -1057,7 +1057,7 @@
                                 </strong>
                                 (or <strong>stationary function</strong>)
                                 if it satisfies the
-                                Euler-Lagrange equation.
+                                Euler-Lagrange equation together with the boundary conditions.
                             </p>
                         </div>
                         <div class="fragment" style="margin-top:20px;">
@@ -1133,7 +1133,7 @@
                                 \(\epsilon\) — small parameter
                             </li>
                             <li class="fragment">
-                                \(\eta(x)\) — smooth "test function"
+                                \(\eta(x)\) — a \(C^2\) (twice continuously differentiable) "test function"
                             </li>
                             <li class="fragment">
                                 \(\eta(a) = \eta(b) = 0\) — preserve BCs
@@ -1161,7 +1161,7 @@
                                 </label>
                                 <select id="etaSelector" style="padding:4px 8px;">
                                     <option value="gauss">
-                                        Gaussian bump
+                                        Gaussian × x(1-x)
                                     </option>
                                     <option value="sin">
                                         sin(πx)
@@ -1169,8 +1169,8 @@
                                     <option value="sin2">
                                         sin(2πx)
                                     </option>
-                                    <option value="hat">
-                                        Hat (triangle)
+                                    <option value="bump">
+                                        Polynomial bump (δ²-(x-c)²)³
                                     </option>
                                     <option value="poly">
                                         x(1-x)
@@ -1211,7 +1211,7 @@
                                 <em>
                                     all
                                 </em>
-                                smooth \(\eta\) with \(\eta(a) = \eta(b) = 0\), then:
+                                \(C^2\) functions \(\eta\) with \(\eta(a) = \eta(b) = 0\), then:
                             </p>
                             <div class="equation-highlight fragment" style="background: #1a3a2a;">
                                 \[ M(x) = 0 \quad \text{for all } x \in [a,b] \]
@@ -1251,7 +1251,7 @@
                         Let \(y(x)\) be a maximizer or minimizer of \(I[y] = \int_a^b F(x, y, y') \, dx\).
                     </p>
                     <p class="fragment" style="margin-bottom: 20px;">
-                        Let \(\eta\) be a smooth test function satisfying \(\eta(a) = \eta(b) = 0\).
+                        Let \(\eta\) be a \(C^2\) test function satisfying \(\eta(a) = \eta(b) = 0\).
                     </p>
                     <p class="fragment" style="margin-bottom: 20px;">
                         For \(\epsilon\) small, let \(y_\epsilon (x) = y +\epsilon \eta \), then
@@ -2266,14 +2266,14 @@
                             :
                         </p>
                         <div class="math-center fragment">
-                            \[ K[y] = \int_a^b G(x, y, y') \, dx = \ell \quad \text{(fixed)} \]
+                            \[ J[y] = \int_a^b G(x, y, y') \, dx = C \quad \text{(fixed)} \]
                         </div>
                     </div>
                     <p class="fragment" style="margin-top: 25px;">
                         <strong>
                             Classic example:
                         </strong>
-                        Of all curves with perimeter \(L\), which encloses maximum
+                        Of all curves with perimeter \(\ell\), which encloses maximum
                         area?
                     </p>
                 </div>
@@ -2303,10 +2303,10 @@
                             :
                         </p>
                         <div class="equation-highlight big-equation fragment" style="margin: 20px 0;">
-                            \[ \tilde{J}[y] = \int_a^b \left[ F + \lambda G \right] dx \]
+                            \[ K[y] = \int_a^b \left[ F + \lambda G \right] dx \]
                         </div>
                         <p class="fragment">
-                            Solve E-L for \(H = F + \lambda G\), then use constraint to find
+                            Solve E-L for \(K\) (integrand \(F + \lambda G\)), then use the constraint \(J[y]=C\) to find
                             \(\lambda\).
                         </p>
                     </div>
@@ -2390,14 +2390,14 @@
         <!-- Slide 41: Try the Solver -->
         <div class="slide title-slide" data-slide="interactive-solver">
             <h1 style="font-size: 2.5rem;">
-                🔧 Try the Interactive Solver
+                🔧 Try the Interactive Tools
             </h1>
             <p class="subtitle">
-                Practice solving CoV problems yourself!
+                Explore CoV problems yourself!
             </p>
-            <a class="solver-link" href="http://127.0.0.1:5000/"
+            <a class="solver-link" href="../index.html"
                 style="font-size: 1.3rem; padding: 15px 30px; margin-top: 30px; display: inline-block; text-decoration: none; border-radius: 8px;">
-                Open the CoV Solver →
+                Open the interactive tools →
             </a>
         </div>
     </div>
@@ -2435,8 +2435,8 @@
         <span class="toggle-indicator">
         </span>
     </button>
-    <a class="solver-link" href="http://127.0.0.1:5000/">
-        🔧 Solver
+    <a class="solver-link" href="../index.html">
+        🔧 Tools
     </a>
     </nav>
     -->

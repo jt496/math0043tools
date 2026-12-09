@@ -155,6 +155,7 @@ function setupRepPanel() {
     if (!window.RepPanel) return;
     RepPanel.attach({
         groupName: 'S₄ × C₂',
+        converseExample: 'the 180° rotations about face axes and about edge axes form <em>different</em> classes, both with character −1',
         getMatrix: () => targetMatrix,
         generators: [
             { axis: [1, 0, 0], angle: 90 },

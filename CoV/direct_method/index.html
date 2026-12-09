@@ -24,7 +24,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Direct Method</title>
     <meta name="description"
-        content="Minimise a functional directly: represent the curve as a polyline, descend the discretised functional, and watch the Euler-Lagrange residual flatten to zero." />
+        content="Minimize a functional directly: represent the curve as a polyline, descend the discretised functional, and watch the Euler-Lagrange residual flatten to zero." />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
@@ -387,10 +387,10 @@
         <a href="../index.html" class="back-link">&larr; Calculus of Variations</a>
         <h1>The Direct Method</h1>
 
-        <p>Elsewhere in this course we find a minimiser <em>indirectly</em>: assume one exists,
+        <p>Elsewhere in this course we find a minimizer <em>indirectly</em>: assume one exists,
             derive the Euler&ndash;Lagrange equation, and solve that ODE. The <strong>direct method</strong>
-            never forms the ODE. It treats \(I[y]\) as a function to be minimised, and minimises it the
-            way you would minimise any function of many variables: start from a guess, work out which
+            never forms the ODE. It treats \(I[y]\) as a function to be minimized, and minimizes it the
+            way you would minimize any function of many variables: start from a guess, work out which
             way each variable must move to make \(I\) smaller, move them all a little that way, and
             repeat.</p>
 
@@ -425,7 +425,7 @@
         </div>
 
         <p>That is an ordinary function \(\mathbb{R}^{N-1}\to\mathbb{R}\): give it \(N-1\) numbers
-            and it returns one. Minimising it needs no calculus of variations at all &mdash; only its
+            and it returns one. Minimizing it needs no calculus of variations at all &mdash; only its
             partial derivatives.</p>
 
         <h3>The step the page takes</h3>
@@ -530,7 +530,7 @@
 
         <h3>Why \(I_N\) does not equal \(I\)</h3>
         <p class="note">Even once the descent has converged, \(I_N\) differs from \(I\) in the fourth
-            decimal or so, and can land on either side of it. That is not a failed minimisation: a
+            decimal or so, and can land on either side of it. That is not a failed minimization: a
             polyline with \(N\) segments cannot be the exact curve, so \(I_N\to I\) only as
             \(N\to\infty\). Drag \(N\) upwards and watch the difference shrink.</p>
 
@@ -587,7 +587,7 @@
             <label><span>Where the descent has got to</span></label>
             <div class="readout"><span class="k">\(I_N\) &mdash; polyline found</span>
                 <span class="v" id="out-in">&mdash;</span></div>
-            <div class="readout"><span class="k">\(I\) &mdash; <span id="exact-word">exact minimiser</span></span>
+            <div class="readout"><span class="k">\(I\) &mdash; <span id="exact-word">exact minimizer</span></span>
                 <span class="v" id="out-iexact">&mdash;</span></div>
             <div class="readout"><span class="k">difference \(I_N-I\)</span>
                 <span class="v" id="out-gap">&mdash;</span></div>
@@ -672,7 +672,7 @@
         // ── The catenoid and the cycloid, solved once ────────────────────────
         // Soap film y(±1)=R: y = cosh(μx)/μ with cosh(μ)/μ = R. Two roots either
         // side of the minimum at μ₀≈1.19968; the smaller one is the stable catenoid, a
-        // LOCAL minimiser only: at R = 1.6 the two discs have less area (2.56 < 2.94).
+        // LOCAL minimizer only: at R = 1.6 the two discs have less area (2.56 < 2.94).
         const SOAP_R = 1.6;
         const SOAP_MU = bisect(m => Math.cosh(m) / m - SOAP_R, 1e-9, 1.19968);
 
@@ -686,7 +686,7 @@
 
         // ── The problems ─────────────────────────────────────────────────────
         // Each carries F and its two partials (exactly as on the Euler-Lagrange
-        // page), the boundary values, and the analytic minimiser to overlay.
+        // page), the boundary values, and the analytic minimizer to overlay.
         const PROBLEMS = [
             {
                 id: 'shortest',
@@ -716,7 +716,7 @@
                 exact:  x => 2 * Math.sinh(x) / Math.sinh(1),
                 exactP: x => 2 * Math.cosh(x) / Math.sinh(1),
                 indepName: 'x', unknownName: 'y',
-                note: 'The exercise from §1.3, where Euler\u2013Lagrange gives \\(y\'\'=y\\) and hence ' +
+                note: 'The first exercise from §1.3, where Euler\u2013Lagrange gives \\(y\'\'=y\\) and hence ' +
                       '\\(y=2\\sinh x/\\sinh 1\\). Start from the straight line and watch it bow downwards.'
             },
             {
@@ -750,7 +750,7 @@
                       '<a href="../soap_bubbles/index.html" style="color:var(--accent-blue)">Soap Bubbles</a>. ' +
                       'Starting from the cylinder \\(y\\equiv R\\), the film pinches inwards to the catenoid ' +
                       '\\(y=\\cosh(\\mu x)/\\mu\\). Of the two catenoids solving \\(\\cosh\\mu/\\mu=R\\) the ' +
-                      'descent finds the shallower one \u2014 the stable one, a local minimiser \u2014 on its own.'
+                      'descent finds the shallower one \u2014 the stable one, a local minimizer \u2014 on its own.'
             },
             {
                 id: 'brach',
@@ -922,7 +922,7 @@
             syncRunButton();
         }
 
-        // ── Exact minimiser, for the overlay and the I readout ───────────────
+        // ── Exact minimizer, for the overlay and the I readout ───────────────
         const exactCache = new Map();
         function exactEnergy(P) {
             if (!exactCache.has(P.id)) {
@@ -961,7 +961,7 @@
 
             const sw = problem.swapAxes;
             const curveTraces = [
-                { x: sw ? fy : fx, y: sw ? fx : fy, mode: 'lines', name: problem.local ? 'exact local minimiser' : 'exact minimiser',
+                { x: sw ? fy : fx, y: sw ? fx : fy, mode: 'lines', name: problem.local ? 'exact local minimizer' : 'exact minimizer',
                   line: { color: '#94a3b8', width: 2, dash: 'dash' } },
                 { x: sw ? Array.from(y) : xs, y: sw ? xs : Array.from(y),
                   mode: 'lines+markers', name: 'polyline',
@@ -1232,7 +1232,7 @@
             problem = PROBLEMS[parseInt($('problem-select').value, 10)];
             running = false; syncRunButton();
             $('problem-note').innerHTML = problem.note;
-            $('exact-word').textContent = problem.local ? 'local minimiser' : 'exact minimiser';
+            $('exact-word').textContent = problem.local ? 'local minimizer' : 'exact minimizer';
             stepsPerFrame = problem.speed;
             $('speed-slider').value = String(stepsPerFrame);
             $('speed-display').textContent = String(stepsPerFrame);

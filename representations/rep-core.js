@@ -329,7 +329,7 @@
 
         // Special: ω = e^{2πi/3}
         if (isZ(re + 0.5) && isZ(Math.abs(im) - _sq3o2)) {
-            return im > 0 ? '\\omega' : '\\bar{\\omega}';
+            return im > 0 ? '\\omega' : '\\omega^2';
         }
 
         if (isZ(im)) return fR(re);
@@ -422,6 +422,12 @@
         return `e^{${numStr}\\pi i/${den}}`;
     }
 
+    // Character-table display: write cube roots of unity as ω, ω² (ω = e^{2πi/3}),
+    // as the lecture notes do.
+    function withOmega(s) {
+        return s.replace('e^{2\\pi i/3}', '\\omega').replace('e^{4\\pi i/3}', '\\omega^2');
+    }
+
     const REPS = [];
 
     // --- Cyclic Groups C2 - C6 ---
@@ -429,7 +435,7 @@
         const subN = String.fromCharCode(0x2080 + n);
         const irreps = [];
         for (let k = 0; k < n; k++) {
-            const label = `C${subN} \u2014 ${k === 0 ? 'Trivial' : 'Character \u03c7' + k} (1D${k === 0 ? '' : ', complex'})`;
+            const label = `C${subN} \u2014 ${k === 0 ? 'Trivial' : '\u03c1' + String.fromCharCode(0x2080 + k)} (1D)`;
             let rLatex = '1';
             let descExp = '1';
             if (k > 0) {
@@ -561,20 +567,20 @@
         REPS.push({
             label: `${key} \u2014 Trivial (1D)`,
             gPreset: key, gOrder: 2 * n, dim: 1,
-            description: `All elements map to 1.`,
+            description: `All elements map to 1` + (n === 3 ? ` (\u03c1_triv in the lecture notes).` : `.`),
             genMatrices: { r: [[R(1)]], s: [[R(1)]] }
         });
         REPS.push({
             label: `${key} \u2014 Sign (1D)`,
             gPreset: key, gOrder: 2 * n, dim: 1,
-            description: `Rotations map to 1, reflections map to \u22121.`,
+            description: `Rotations map to 1, reflections map to \u22121` + (n === 3 ? ` (\u03c1_sgn in the lecture notes).` : `.`),
             genMatrices: { r: [[R(1)]], s: [[R(-1)]] }
         });
         if (n % 2 === 0) {
             REPS.push({
                 label: `${key} \u2014 Rotation Sign (1D)`,
                 gPreset: key, gOrder: 2 * n, dim: 1,
-                description: `Mirror reflections map to 1, rotation generator r maps to \u22121.`,
+                description: `r maps to \u22121 and s maps to 1, so the reflection r^k s maps to (\u22121)^k: half the reflections map to 1 and half to \u22121.`,
                 genMatrices: { r: [[R(-1)]], s: [[R(1)]] }
             });
             REPS.push({
@@ -586,9 +592,11 @@
         }
         for (let k = 1; k <= (n - 1) / 2; k++) {
             REPS.push({
-                label: `${key} \u2014 Irrep 2D (k=${k})`,
+                label: n === 3 ? `${key} \u2014 Standard (2D)` : `${key} \u2014 Irrep 2D (k=${k})`,
                 gPreset: key, gOrder: 2 * n, dim: 2,
-                description: `The irreducible 2D representation with \u03c1(r) = rot(2\u03c0k/${n}).`,
+                description: (n === 3 ? `The standard representation \u03c1_std of D\u2083 from the lecture notes: ` +
+                    `\u03c1(r) = R is the rotation by 2\u03c0/3 and \u03c1(s) = S is the reflection in the x-axis.`
+                    : `The irreducible 2D representation with \u03c1(r) = rot(2\u03c0k/${n}).`),
                 genMatrices: { r: rot2D(tau * k / n), s: [[R(1), R(0)], [R(0), R(-1)]] }
             });
         }
@@ -598,7 +606,7 @@
     REPS.push({
         label: 'S\u2083 \u2014 Natural 3D permutation',
         gPreset: 'S3', gOrder: 6, dim: 3, isReducible: true,
-        description: 'The natural permutation representation of S\u2083 on {1,2,3}. This representation is reducible and decomposes as Trivial \u2295 Standard 2D.',
+        description: 'The natural permutation representation of S\u2083 on {1,2,3}. This representation is reducible and decomposes as Trivial \u2295 Standard.',
         genMatrices: {
             r: [[R(0), R(0), R(1)], [R(1), R(0), R(0)], [R(0), R(1), R(0)]],
             s: [[R(0), R(1), R(0)], [R(1), R(0), R(0)], [R(0), R(0), R(1)]]
@@ -840,7 +848,7 @@
             descExp = bLatex.replace(/\^\{/g, '<sup>').replace(/\}/g, '</sup>').replace(/\\pi/g, '\u03c0');
         }
         REPS.push({
-            label: `A\u2084 \u2014 ${k === 0 ? 'Trivial' : 'Character \u03c7' + k} (1D)`,
+            label: `A\u2084 \u2014 ${k === 0 ? 'Trivial' : '\u03c1' + String.fromCharCode(0x2080 + k)} (1D)`,
             gPreset: 'A4', gOrder: 12, dim: 1,
             description: k === 0 ? `A 1D irrep.` : `An irreducible representation sending the generator b to ${descExp}.`,
             latexGen: { b: bLatex },
@@ -1214,7 +1222,7 @@
         })()
     });
     REPS.push({
-        label: 'A\u2085 \u2014 4D Irrep',
+        label: 'A\u2085 \u2014 Standard 4D',
         gPreset: 'A5', gOrder: 60, dim: 4,
         description: 'Complement of the trivial in the 5D permutation representation on {1,2,3,4,5}.',
         genMatrices: {
@@ -1492,7 +1500,7 @@
             const repName = parts.length > 1 ? parts[1].trim() : rep.label;
             tableHTML += `<tr><td style="text-transform:none;letter-spacing:normal">\\(\\chi_{\\text{${repName}}}\\)</td>`;
             classInfo.forEach(({ word }) => {
-                const chiStr = getChiStr(rep, word);
+                const chiStr = withOmega(getChiStr(rep, word));
                 if (chiStr === '\\omega' || chiStr.includes('\\omega')) usesOmega = true;
                 if (chiStr.includes('\\varphi')) usesPhi = true;
                 tableHTML += `<td>\\(${chiStr}\\)</td>`;
@@ -1514,7 +1522,7 @@
         C, PERM_GENS, PERM_GROUP_KEYS, R, REPS, SYMBOLS,
         _i5, _i5x2, _phi, _sq2o2, _sq3o2, _sq5,
         blockDiagToLatex, bracketed, cAbs2, cAdd, cMul, enumerateImage,
-        evalWord, factorMatrix, fmtC, formatExp, getGroupCharTableHTML, getGroupData,
+        evalWord, factorMatrix, fmtC, formatExp, withOmega, getGroupCharTableHTML, getGroupData,
         gramSchmidt, isBareSum, makeIdentity, makeZero, matAdd, matAdjoint,
         matCScale, matInverseFinite, matIsIdentity, matKey, matMul, matToLatex,
         matToPerm, matTrace, matVec, permToCycleNotation, phi, rot2D,

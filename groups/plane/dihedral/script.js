@@ -1152,11 +1152,12 @@ window.addEventListener('load', () => {
                     if (k === 1) return "r";
                     return `r<sup>${k}</sup>`;
                 } else {
-                    // Reflection
-                    const k = (-v0 + n) % n;
-                    if (k === 0) return "s";
-                    if (k === 1) return "sr";
-                    return `sr<sup>${k}</sup>`;
+                    // Reflection, written r^j s as in the lecture notes
+                    // (s r^k = r^(n-k) s, and k = -v0 mod n, so j = v0 mod n)
+                    const j = ((v0 % n) + n) % n;
+                    if (j === 0) return "s";
+                    if (j === 1) return "rs";
+                    return `r<sup>${j}</sup>s`;
                 }
             }
         },

@@ -258,11 +258,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return data;
     }
 
-    // ⟨χ,ψ⟩ = (1/|G|) Σ_C |C| χ(C) conj(ψ(C))
+    // ⟨χ,ψ⟩ = (1/|G|) Σ_C |C| conj(χ(C)) ψ(C), conjugating the first argument as the lecture notes do
     function ccInner(chi, psi, classInfo, order) {
         let re = 0, im = 0;
         classInfo.forEach(({ size }, c) => {
-            const t = cMul(chi[c], cConj(psi[c]));
+            const t = cMul(cConj(chi[c]), psi[c]);
             re += size * t[0];
             im += size * t[1];
         });
@@ -395,7 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function ccCheckSingle(chi) {
         const { classInfo, irreps, order, classInv } = ccData;
         const norm = ccInner(chi, chi, classInfo, order);
-        const mults = irreps.map(ir => ccInner(chi, ir.chi, classInfo, order));
+        const mults = irreps.map(ir => ccInner(ir.chi, chi, classInfo, order));
 
         let html = `<p>\\(|G| = ${order}\\), &ensp; \\(\\chi(e) = ${fmtC(chi[0])}\\)</p>`;
         html += `<p style="margin-top:0.75rem;"><strong>Norm</strong> &mdash; ` +
@@ -422,24 +422,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Multiplicities n_r = ⟨χ, χ_r⟩
+        // Multiplicities n_r = ⟨χ_r, χ⟩
         const badMults = [];
         mults.forEach((n, k) => {
             if (!ccIsInt(n) || n[0] < -CC_TOL) badMults.push(irreps[k].name);
         });
 
         html += `<p style="margin-top:1rem;"><strong>Multiplicities</strong> &mdash; ` +
-            `\\(n_r = \\langle\\chi,\\chi_r\\rangle\\) against the irreducible characters of \\(G\\)</p>`;
+            `\\(n_r = \\langle\\chi_r,\\chi\\rangle\\) against the irreducible characters of \\(G\\)</p>`;
         html += '<table class="char-table"><thead><tr>' +
             '<th style="text-transform:none;letter-spacing:normal">\\(\\chi_r\\)</th>' +
-            '<th style="text-transform:none;letter-spacing:normal">Irrep</th>' +
             '<th style="text-transform:none;letter-spacing:normal">\\(d_r\\)</th>' +
             '<th style="text-transform:none;letter-spacing:normal">\\(n_r\\)</th></tr></thead><tbody>';
         irreps.forEach((ir, k) => {
             const n = mults[k];
             const good = ccIsInt(n) && n[0] > -CC_TOL;
-            html += `<tr><td style="text-transform:none;letter-spacing:normal">\\(\\chi_{${k + 1}}\\)</td>` +
-                `<td style="text-transform:none;letter-spacing:normal">${ir.name}</td>` +
+            html += `<tr><td style="text-transform:none;letter-spacing:normal">\\(\\chi_{\\text{${ir.name}}}\\)</td>` +
                 `<td>${ir.dim}</td>` +
                 `<td class="${good ? '' : 'cc-err'}">\\(${ccFmtReal(n)}\\)</td></tr>`;
         });
@@ -465,14 +463,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const terms = [];
-        const named = [];
         let degCheck = 0;
         mults.forEach((n, k) => {
             const m = Math.round(n[0]);
             if (m === 0) return;
             degCheck += m * irreps[k].dim;
-            terms.push((m === 1 ? '' : `${m}\\,`) + `\\chi_{${k + 1}}`);
-            named.push(`\\(\\chi_{${k + 1}}\\) = ${irreps[k].name}`);
+            terms.push((m === 1 ? '' : `${m}\\,`) + `\\chi_{\\text{${irreps[k].name}}}`);
         });
 
         if (terms.length === 0) {
@@ -489,7 +485,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 `<strong>A character, but reducible.</strong> \\(\\langle\\chi,\\chi\\rangle = ${sumSq} > 1\\).`);
             html += `<p style="margin-top:0.5rem;font-size:1.05rem;">\\(\\chi \\;=\\; ${terms.join(' + ')}\\)</p>`;
         }
-        html += `<p class="help-text" style="margin-top:0.5rem;">${named.join(', &ensp;')}</p>`;
         html += `<p class="help-text" style="margin-top:0.5rem;">Degree check: ` +
             `\\(\\sum_r n_r d_r = ${degCheck} = \\chi(e)\\).</p>`;
         return html;

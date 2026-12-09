@@ -300,7 +300,7 @@
         </div>
 
         <p>The <strong>Brachistochrone problem</strong> asks for the shape of the curve between two points \( (0,0) \)
-            and \( (a,h) \) that a mass will slide down under gravity in the shortest possible time. (Note: here \(y\)
+            and \( (h,a) \) that a mass will slide down under gravity in the shortest possible time. (Note: here \(y\)
             is measured downwards).</p>
 
         <p>The solution is a <strong>cycloid</strong>, parameterized as:</p>
@@ -312,18 +312,19 @@
                \end{aligned} \]
         </div>
 
-        <p>where \(\theta\) is the parameter. At the endpoint \( (a,h) \), the parameter reaches a final
+        <p>where \(\theta\) is the parameter and \(r\) is the radius of the rolling circle (\(r=\alpha/2\) in
+            the notation of the lecture notes). At the endpoint \( (h,a) \), the parameter reaches a final
             value \(\theta_f\), satisfying:</p>
 
         <div class="eq">
-            \[ \frac{x}{y} = \frac{\theta_f - \sin\theta_f}{1 - \cos\theta_f} = \frac{a}{h} = c \]
+            \[ \frac{x}{y} = \frac{\theta_f - \sin\theta_f}{1 - \cos\theta_f} = \frac{h}{a} = c \]
         </div>
 
 
 
         <div class="control-group">
             <label for="c-slider">
-                <span>Ratio \(c = a / h\)</span>
+                <span>Ratio \(c = h / a\)</span>
                 <span id="c-value-display" style="color: var(--primary); font-size: 1.2rem;">1.00</span>
             </label>
             <input type="range" id="c-slider" min="0" max="100" step="0.1" value="25" list="slider-ticks">
@@ -483,7 +484,7 @@
             x: [1], y: [1],
             mode: 'markers',
             marker: { color: '#ff5555', size: 12, symbol: 'x' },
-            name: 'Target (a, h)',
+            name: 'Target (h, a)',
             hoverinfo: 'none'
         };
 

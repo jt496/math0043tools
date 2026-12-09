@@ -22,9 +22,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Constrained Minimisation</title>
+    <title>Constrained Minimization</title>
     <meta name="description"
-        content="Minimise a functional subject to a side condition: descend the discretised functional less lambda times the constraint, and watch the multiplier be found rather than given." />
+        content="Minimize a functional subject to a side condition: descend the discretised functional plus lambda times the constraint, and watch the multiplier be found rather than given." />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
@@ -329,17 +329,17 @@
          of lambda as it is discovered. Right: everything you touch. -->
     <div id="sidebar">
         <a href="../index.html" class="back-link">&larr; Calculus of Variations</a>
-        <h1>Constrained Minimisation</h1>
+        <h1>Constrained Minimization</h1>
 
         <p>The <a href="../direct_method/index.html" style="color: var(--accent-blue);">direct method</a>
-            minimises \(I[y]\) over every curve joining the two endpoints. Most of the classical
+            minimizes \(I[y]\) over every curve joining the two endpoints. Most of the classical
             problems are not like that: they come with a <strong>side condition</strong> the curve must
-            also satisfy &mdash; a chain has a fixed length, a fence encloses a fixed area. The quantity
-            to be minimised and the quantity that is fixed are <em>both</em> integrals of the curve.</p>
+            also satisfy &mdash; a chain has a fixed length, a fence of fixed length encloses the largest area. The quantity
+            to be minimized and the quantity that is fixed are <em>both</em> integrals of the curve.</p>
 
         <h3>Why you cannot just descend</h3>
-        <p>Throughout this page \(I\) is the functional being minimised and \(J\) the one held fixed.
-            Take the hanging chain. It settles so as to minimise its potential energy, which for a
+        <p>Throughout this page \(I\) is the functional being minimized and \(J\) the one held fixed.
+            Take the hanging chain. It settles so as to minimize its potential energy, which for a
             uniform chain of unit density is</p>
 
         <div class="eq">
@@ -347,7 +347,7 @@
         </div>
 
         <p>Descend that on its own and the chain simply falls: dropping any part of it lowers \(I\), and
-            nothing stops the process, so \(I\) is unbounded below and there is no minimiser at all. The
+            nothing stops the process, so \(I\) is unbounded below and there is no minimizer at all. The
             problem only becomes well posed once the length is fixed:</p>
 
         <div class="eq">
@@ -361,7 +361,7 @@
         <p class="note">Run the page with the chain and watch the top two numbers in the panel: they are
             \(I_N\) and \(J_N\), the two integrals evaluated on the polyline. \(J_N\) is pulled to
             \(c\) and stays there; \(I_N\) drops steeply and then drifts down. It does <em>not</em> fall
-            at every single step &mdash; the descent minimises \(K\) below, not \(I\) on its own, so the
+            at every single step &mdash; the descent minimizes \(K\) below, not \(I\) on its own, so the
             energy is free to edge back up whenever the constraint hauls the chain in. It is the
             constraint, not the energy, that decides how far the chain can drop.</p>
 
@@ -375,31 +375,33 @@
             \[ I_N(y_1,\dots,y_{N-1}), \qquad J_N(y_1,\dots,y_{N-1}). \]
         </div>
 
-        <p>The problem is now entirely finite: <strong>minimise \(I_N\) subject to
+        <p>The problem is now entirely finite: <strong>minimize \(I_N\) subject to
             \(J_N=c\)</strong>, over \(N-1\) real numbers. No functionals, no curves &mdash; a
             function of many variables with one equation of constraint.</p>
 
         <h3>Which is a problem you have already solved</h3>
         <p>That is exactly the situation on the
             <a href="../lagrange/index.html" style="color: var(--accent-blue);">Lagrange multipliers</a>
-            page: minimise \(f\) subject to \(g=\)const. The answer there is that at a constrained
+            page: minimize \(f\) subject to \(g=\)const. The answer there is that at a constrained
             minimum the two gradients must be parallel, \(\nabla f = \lambda \nabla g\) &mdash; if
             they were not, you could slide along the constraint surface and do better. Nothing in that
-            argument cares how many variables there are, so here it reads</p>
+            argument cares how many variables there are. The lecture notes write the multiplier with
+            the opposite sign (\(-\lambda\) in place of \(\lambda\)), and this page follows them, so
+            here it reads</p>
 
         <div class="eq">
-            \[ \nabla I_N \;=\; \lambda\, \nabla J_N , \]
+            \[ \nabla I_N \;+\; \lambda\, \nabla J_N \;=\; 0, \]
         </div>
 
         <p>or, one component at a time, at each interior node \(j\),</p>
 
         <div class="eq">
             \[ \frac{\partial I_N}{\partial y_j}
-               \;=\; \lambda\,\frac{\partial J_N}{\partial y_j}. \]
+               \;+\; \lambda\,\frac{\partial J_N}{\partial y_j} \;=\; 0. \]
         </div>
 
         <h3>Where constrained Euler&ndash;Lagrange comes from</h3>
-        <p>Here is the point of the page. Divide both sides by \(h\). The direct method page worked out
+        <p>Here is the point of the page. Divide through by \(h\). The direct method page worked out
             what that does to a sum of this kind: only the two segments containing \(y_j\) involve it,
             and differentiating them gives</p>
 
@@ -414,11 +416,11 @@
 
         <div class="eq">
             \[ F_y - \frac{d}{dx}F_{y'}
-               \;=\; \lambda\Big(G_y - \frac{d}{dx}G_{y'}\Big), \]
+               \;+\; \lambda\Big(G_y - \frac{d}{dx}G_{y'}\Big) \;=\; 0, \]
         </div>
 
-        <p>and that is the Euler&ndash;Lagrange equation of \(K = I - \lambda J\), whose integrand is
-            \(F - \lambda G\).</p>
+        <p>and that is the Euler&ndash;Lagrange equation of \(K = I + \lambda J\), whose integrand is
+            \(F + \lambda G\).</p>
 
         <p><strong>So the multiplier rule for functionals was never a separate principle.</strong> It is
             the ordinary \(\nabla f = \lambda\nabla g\) you already know, applied in
@@ -426,8 +428,8 @@
             multipliers exactly as Euler&ndash;Lagrange stands to the first-derivative test.</p>
 
         <p class="note">That is what the lower-left plot shows. The residual at node \(j\) is
-            \(h^{-1}\big(\partial I_N/\partial y_j - \lambda\,\partial J_N/\partial y_j\big)\)
-            &mdash; the gap between the two gradients, one node at a time, and the panel reports its
+            \(h^{-1}\big(\partial I_N/\partial y_j + \lambda\,\partial J_N/\partial y_j\big)\)
+            &mdash; how far the two gradients are from cancelling, one node at a time, and the panel reports its
             largest value. Watch it flatten onto zero: when it does, the gradients really are parallel.
             When it reaches zero <em>and</em> \(J_N=c\), both halves of the problem are solved at once.</p>
 
@@ -440,7 +442,7 @@
             constraint &mdash; descends, and every 20 steps corrects it:</p>
 
         <div class="eq">
-            \[ \lambda \;\longleftarrow\; \lambda - \mu\,(J_N - c). \]
+            \[ \lambda \;\longleftarrow\; \lambda + \mu\,(J_N - c). \]
         </div>
 
         <p>In words: <em>if the curve is coming out too long, raise the price of length; if it is too
@@ -457,7 +459,7 @@
 
             <h4>The penalty</h4>
             <p>If \(\lambda\) were known there would be nothing left to do: descend
-                \(K_N=I_N-\lambda J_N\) and stop. While the running guess is wrong, though,
+                \(K_N=I_N+\lambda J_N\) and stop. While the running guess is wrong, though,
                 descending \(K_N\) has no reason to respect the constraint at all &mdash; guess too
                 small a \(\lambda\) for the chain and length is too cheap, so the curve just falls.
                 So the descent actually runs on</p>
@@ -474,7 +476,7 @@
 
             <p class="note">The penalty vanishes at the answer, where \(J_N=c\) exactly, so the curve
                 the descent settles on is a stationary point of \(K_N\) itself &mdash; which is to say
-                it satisfies \(\nabla I_N = \lambda\nabla J_N\), exactly what the argument above
+                it satisfies \(\nabla I_N + \lambda\nabla J_N = 0\), exactly what the argument above
                 asked for. The penalty is scaffolding for getting there, not part of the answer.</p>
 
             <h4>What \(\mu\) is</h4>
@@ -494,7 +496,7 @@
 
             <p class="note">Should it not adapt? The textbook augmented-Lagrangian method does raise
                 \(\mu\) as it runs, stiffening the penalty whenever the constraint is still violated
-                <em>after the inner minimisation has been solved</em>. That last clause is the catch:
+                <em>after the inner minimization has been solved</em>. That last clause is the catch:
                 this page never solves an inner problem &mdash; it descends continuously and nudges
                 \(\lambda\) every 20 steps, so &ldquo;the violation did not fall much over the last 20
                 steps&rdquo; usually means the descent has not got there yet, not that the penalty is too
@@ -505,8 +507,8 @@
             <h4>Why 20 steps</h4>
             <p class="note">The update assumes the curve has had a chance to settle at the current
                 price. Update after every single step and price and curve chase each other: measured on
-                the chain, \(\lambda\) then swings between \(-21.6\) and \(+6.0\) instead of
-                settling at \(-1.2653\), and the descent never converges. Past that the cadence is not
+                the chain, \(\lambda\) then swings between \(-6.0\) and \(+21.6\) instead of
+                settling at \(1.2653\), and the descent never converges. Past that the cadence is not
                 delicate &mdash; every 2 steps, every 20 and every 200 all converge in much the same
                 number of steps. Twenty is a comfortable margin, not a tuned value.</p>
         </details>
@@ -529,9 +531,8 @@
             <a href="../lagrange/index.html" style="color: var(--accent-blue);">Lagrange multipliers</a>
             page is not an analogy but the thing itself &mdash; its
             \(\nabla f=\lambda\nabla g\) is what this page discretises &mdash; and
-            <a href="../dido/index.html" style="color: var(--accent-blue);">Dido's problem</a> and
-            <a href="../soap_bubbles/index.html" style="color: var(--accent-blue);">Soap Bubbles</a>
-            show the closed-form answers this method reaches numerically.</p>
+            <a href="../dido/index.html" style="color: var(--accent-blue);">Dido's problem</a>
+            shows the closed-form answer this method reaches numerically.</p>
     </div>
 
     <div id="plot-container">
@@ -627,7 +628,7 @@
         }
 
         // ── The problems ─────────────────────────────────────────────────────
-        // Each carries two integrands — the one being minimised (obj) and the
+        // Each carries two integrands — the one being minimized (obj) and the
         // one being held fixed (con) — plus the analytic solution and the
         // analytic multiplier to check the found one against.
         //
@@ -638,7 +639,7 @@
         const PROBLEMS = [
             {
                 id: 'chain',
-                label: 'Hanging chain:  minimise ∫ y ds  subject to  ∫ ds = c',
+                label: 'Hanging chain:  minimize ∫ y ds  subject to  ∫ ds = c',
                 a: 0, b: 1, ya: 0, yb: 0,
                 objTex: '\\int_0^1 y\\sqrt{1+(y\')^2}\\,dx', objName: 'potential energy',
                 conTex: '\\int_0^1 \\sqrt{1+(y\')^2}\\,dx', conName: 'length',
@@ -659,11 +660,11 @@
                     // y = a cosh((x-1/2)/a) + c through (0,0),(1,0) with length L
                     const a = bisect(t => 2 * t * Math.sinh(1 / (2 * t)) - L, 1e-6, 1e4);
                     const c = -a * Math.cosh(1 / (2 * a));
-                    return { y: x => a * Math.cosh((x - 0.5) / a) + c, lam: c, a: a, c: c };
+                    return { y: x => a * Math.cosh((x - 0.5) / a) + c, lam: -c, a: a, c: c };
                 },
                 start: (u, T) => -0.6 * (T - 1) * Math.sin(Math.PI * u),
                 lamGeom: 'directrix',
-                // Not the directrix height: that is lambda itself, already two
+                // Not the directrix depth: that is lambda itself, already two
                 // rows above. The parabola's energy is the row that pays here,
                 // because it is the number that settles the misconception.
                 extra: {
@@ -678,9 +679,10 @@
                         return s * dx;
                     }
                 },
-                meaning: 'For the chain, \\(\\lambda\\) is the height of the <strong>directrix</strong>: ' +
-                         'the catenary is \\(y-\\lambda = a\\cosh\\!\\big((x-\\tfrac12)/a\\big)\\), so ' +
-                         '\\(\\lambda\\) is the level the chain hangs from. It is drawn on the upper plot ' +
+                meaning: 'For the chain, \\(\\lambda\\) locates the <strong>directrix</strong>: ' +
+                         'the catenary is \\(y+\\lambda = a\\cosh\\!\\big((x-\\tfrac12)/a\\big)\\), so ' +
+                         '\\(y=-\\lambda\\) is its directrix, the horizontal line a distance \\(a\\) below ' +
+                         'the lowest point of the chain. It is drawn on the upper plot ' +
                          'as a horizontal line, and you can watch it slide into place as the descent runs. ' +
                          'A number that looked like bookkeeping turns out to be a line in the picture.',
                 note: 'The dotted grey curve is the parabola through the same two points with the same ' +
@@ -691,11 +693,11 @@
             },
             {
                 id: 'dido',
-                label: 'Dido / fence:  maximise ∫ y dx  subject to  ∫ ds = c',
+                label: 'Dido / fence:  maximize ∫ y dx  subject to  ∫ ds = c',
                 a: 0, b: 1, ya: 0, yb: 0,
                 objTex: '-\\int_0^1 y\\,dx', objName: 'minus the area',
                 conTex: '\\int_0^1 \\sqrt{1+(y\')^2}\\,dx', conName: 'length',
-                // Maximising the area is minimising its negative, which is what
+                // Maximizing the area is minimizing its negative, which is what
                 // lets one descent engine serve every problem here.
                 obj: { F: (x, y, p) => -y, Fy: () => -1, Fp: () => 0 },
                 con: {
@@ -712,25 +714,25 @@
                     const R = 1 / (2 * Math.sin(th)), yc = -R * Math.cos(th);
                     return {
                         y: x => Math.sqrt(Math.max(0, R * R - (x - 0.5) * (x - 0.5))) + yc,
-                        lam: -R, R: R, yc: yc
+                        lam: R, R: R, yc: yc
                     };
                 },
                 start: (u, T) => 0.8 * (T - 1) * Math.sin(Math.PI * u),
                 lamGeom: 'circle',
                 radiusOf: lam => Math.abs(lam),
-                extra: { label: 'arc radius  |\u03bb|', value: () => Math.abs(st.lam) },
-                meaning: 'Here the Euler&ndash;Lagrange equation for \\(-y-\\lambda\\sqrt{1+(y\')^2}\\) ' +
+                extra: { label: 'arc radius  \u03bb', value: () => Math.abs(st.lam) },
+                meaning: 'Here the Euler&ndash;Lagrange equation for \\(-y+\\lambda\\sqrt{1+(y\')^2}\\) ' +
                          'forces the <strong>curvature to be constant</strong>, so the answer is a circular ' +
-                         'arc &mdash; and \\(|\\lambda|\\) is its <strong>radius</strong>. The upper plot ' +
-                         'draws the full circle of radius \\(|\\lambda|\\); as the descent converges the ' +
+                         'arc &mdash; and \\(\\lambda\\) is its <strong>radius</strong>. The upper plot ' +
+                         'draws the full circle of radius \\(\\lambda\\); as the descent converges the ' +
                          'polyline settles onto it.',
                 note: 'The isoperimetric problem: of all fences of length \\(c\\) spanning the same two ' +
                       'points, the circular arc encloses the most. Because the page descends, it is run ' +
-                      'as minimising \\(-\\!\\int y\\,dx\\).'
+                      'as minimizing \\(-\\!\\int y\\,dx\\).'
             },
             {
                 id: 'dual',
-                label: 'The dual:  minimise ∫ ds  subject to  ∫ y dx = c',
+                label: 'The dual:  minimize ∫ ds  subject to  ∫ y dx = c',
                 a: 0, b: 1, ya: 0, yb: 0,
                 objTex: '\\int_0^1 \\sqrt{1+(y\')^2}\\,dx', objName: 'length',
                 conTex: '\\int_0^1 y\\,dx', conName: 'area',
@@ -751,16 +753,16 @@
                     const R = 1 / (2 * Math.sin(th)), yc = -R * Math.cos(th);
                     return {
                         y: x => Math.sqrt(Math.max(0, R * R - (x - 0.5) * (x - 0.5))) + yc,
-                        lam: 1 / R, R: R, yc: yc
+                        lam: -1 / R, R: R, yc: yc
                     };
                 },
                 start: (u, T) => 1.6 * T * Math.sin(Math.PI * u),
                 lamGeom: 'circle',
                 radiusOf: lam => 1 / Math.abs(lam),
-                extra: { label: 'arc radius  1/\u03bb', value: () => 1 / Math.abs(st.lam) },
-                meaning: 'The same problem with the roles swapped: now length is minimised and area is ' +
-                         'fixed. The answer is again a circular arc, but this time \\(\\lambda\\) is the ' +
-                         '<strong>curvature</strong> \\(1/R\\) rather than the radius. Swapping which ' +
+                extra: { label: 'arc radius  1/|\u03bb|', value: () => 1 / Math.abs(st.lam) },
+                meaning: 'The same problem with the roles swapped: now length is minimized and area is ' +
+                         'fixed. The answer is again a circular arc, but this time \\(|\\lambda|\\) is the ' +
+                         '<strong>curvature</strong> \\(1/R\\) rather than the radius (and \\(\\lambda\\) is negative: enclosing more area costs more length). Swapping which ' +
                          'integral is the objective inverts the multiplier &mdash; worth seeing, because ' +
                          'it shows \\(\\lambda\\) carries units and is not just a fudge factor.',
                 note: 'Of all curves spanning the two points and enclosing area \\(c\\), the circular arc ' +
@@ -808,7 +810,7 @@
         let residFloor = 1e-6;
         // How often the multiplier is updated. Updating every single step is
         // genuinely unstable — measured on the chain, lambda swings between
-        // -21.6 and +6.0 instead of settling at -1.2653 — because the update
+        // -6.0 and +21.6 instead of settling at 1.2653 — because the update
         // assumes the curve has settled at the current price. Anything from 2
         // upwards works, and 2 / 20 / 200 all converge in much the same number
         // of steps, so this is margin rather than tuning.
@@ -835,7 +837,7 @@
         }
 
         // K_mu = K_N + (mu/2)(J_N - c)^2, the functional the descent actually
-        // moves down: the discrete K_N = I_N - lambda J_N whose stationary
+        // moves down: the discrete K_N = I_N + lambda J_N whose stationary
         // points we want, plus a penalty that is zero at the answer.
         // The gradient is unaffected by writing it this way rather than with
         // (J_N - c) in the linear term -- the two differ by the constant
@@ -843,7 +845,7 @@
         function Kmu(v) {
             const J = integrate(problem.con, problem, v, h);
             const d = J - target;
-            return integrate(problem.obj, problem, v, h) - st.lam * J + 0.5 * st.mu * d * d;
+            return integrate(problem.obj, problem, v, h) + st.lam * J + 0.5 * st.mu * d * d;
         }
 
         /**
@@ -856,7 +858,7 @@
             const c = integrate(problem.con, problem, y, h) - target;
             gradInto(problem.obj, problem, y, h, st.gJ);
             gradInto(problem.con, problem, y, h, st.gC);
-            const w = -st.lam + st.mu * c;
+            const w = st.lam + st.mu * c;
             for (let j = 1; j < N; j++) st.g[j] = st.gJ[j] + w * st.gC[j];
             let gg = 0;
             for (let j = 1; j < N; j++) gg += st.g[j] * st.g[j];
@@ -877,7 +879,7 @@
                     st.t = t * 2;
                     iters++;
                     if (iters % LAM_EVERY === 0) {
-                        st.lam -= st.mu * (integrate(problem.con, problem, y, h) - target);
+                        st.lam += st.mu * (integrate(problem.con, problem, y, h) - target);
                         lamHist.push({ it: iters, lam: st.lam });
                     }
                     return true;
@@ -893,7 +895,7 @@
             gradInto(problem.con, problem, y, h, st.gC);
             let m = 0;
             for (let j = 1; j < N; j++) {
-                m = Math.max(m, Math.abs((st.gJ[j] - st.lam * st.gC[j]) / h));
+                m = Math.max(m, Math.abs((st.gJ[j] + st.lam * st.gC[j]) / h));
             }
             return m;
         }
@@ -952,8 +954,8 @@
             // Lambda, drawn rather than merely printed.
             if (problem.lamGeom === 'directrix') {
                 traces.push({
-                    x: [problem.a, problem.b], y: [st.lam, st.lam], mode: 'lines',
-                    name: 'directrix  y = λ',
+                    x: [problem.a, problem.b], y: [-st.lam, -st.lam], mode: 'lines',
+                    name: 'directrix  y = −λ',
                     line: { color: '#a855f7', width: 2 }
                 });
             } else if (problem.lamGeom === 'circle' && st.lam !== 0) {
@@ -968,7 +970,7 @@
                     }
                     traces.push({
                         x: px, y: py, mode: 'lines',
-                        name: problem.id === 'dual' ? 'circle of radius 1/|λ|' : 'circle of radius |λ|',
+                        name: problem.id === 'dual' ? 'circle of radius 1/|λ|' : 'circle of radius λ',
                         line: { color: '#a855f7', width: 1.5 }
                     });
                 }
@@ -1001,8 +1003,8 @@
             }
             Plotly.react('curve-plot', traces, cl, CONFIG);
 
-            // Residual R_j = h^-1(dI_N/dy_j - lambda dJ_N/dy_j): the gap between
-            // the two gradients, node by node. Zero everywhere is exactly the
+            // Residual R_j = h^-1(dI_N/dy_j + lambda dJ_N/dy_j): how far the two
+            // gradients are from cancelling, node by node. Zero everywhere is exactly the
             // parallel-gradient condition, so this panel is the page's payload.
             gradInto(problem.obj, problem, y, h, st.gJ);
             gradInto(problem.con, problem, y, h, st.gC);
@@ -1010,12 +1012,12 @@
             let maxR = 0;
             for (let j = 1; j < N; j++) {
                 rx.push(problem.a + j * h);
-                const r = (st.gJ[j] - st.lam * st.gC[j]) / h;
+                const r = (st.gJ[j] + st.lam * st.gC[j]) / h;
                 rv.push(r);
                 maxR = Math.max(maxR, Math.abs(r));
             }
             const rl = clone(BASE);
-            rl.title = { text: '\u2207I\u2099 \u2212 \u03bb\u2207J\u2099, node by node', font: { size: 14 } };
+            rl.title = { text: '\u2207I\u2099 + \u03bb\u2207J\u2099, node by node', font: { size: 14 } };
             rl.xaxis.title = { text: 'x' };
             rl.showlegend = false;
             rl.margin = { t: 40, r: 16, b: 46, l: 56 };

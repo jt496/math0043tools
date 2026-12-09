@@ -2253,12 +2253,18 @@ function setupVariationDemo() {
             case 'sin': return Math.sin(Math.PI * xi);
             case 'sin2': return Math.sin(2 * Math.PI * xi);
             case 'gauss': {
-                // gaussian centered at 0.5, sigma ~ 0.09
+                // gaussian centered at 0.5, sigma ~ 0.09, times 4x(1-x) so that
+                // it vanishes exactly at the endpoints
                 const sigma = 0.09;
                 const u = (xi - 0.5) / sigma;
-                return Math.exp(-0.5 * u * u);
+                return Math.exp(-0.5 * u * u) * 4 * xi * (1 - xi);
             }
-            case 'hat': return xi < 0.5 ? (xi * 2) : ((1 - xi) * 2);
+            case 'bump': {
+                // the C^2 bump (delta^2 - (x-c)^2)^3 from the proof of the
+                // fundamental lemma, scaled to height 1: c = 0.5, delta = 0.3
+                const d = 0.3, u = xi - 0.5;
+                return Math.abs(u) < d ? Math.pow(1 - (u * u) / (d * d), 3) : 0;
+            }
             case 'poly': return xi * (1 - xi);
             default: return Math.sin(Math.PI * xi);
         }

@@ -1,6 +1,6 @@
-# Visualisations and Tools for MATH0043 (Group Theory and Calculus of Variations)
+# Visualisations and Tools for MATH0043 (Group Theory, Representation Theory and Calculus of Variations)
 
-A collection of interactive web-based visualisations for exploring group theory and the calculus of variations, built for the [MATH0043 Mathematics for Physics and Astronomy](https://www.ucl.ac.uk/module-catalogue/modules/MATH0043) module at [UCL](https://www.ucl.ac.uk/) with lots of help from Claude and Gemini.
+A collection of interactive web-based visualisations for exploring group theory, representation theory and the calculus of variations, built for the [MATH0043 Mathematics for Physics and Astronomy](https://www.ucl.ac.uk/module-catalogue/modules/MATH0043) module at [UCL](https://www.ucl.ac.uk/) with lots of help from Claude and Gemini.
 
 **🌐 Live site: [jt496.github.io/math0043tools](https://jt496.github.io/math0043tools/)**
 
@@ -34,8 +34,8 @@ These visualisations let you explore examples, computations and concepts from gr
 
 ### ⤨ Permutations & Integers mod n (`groups/algebra/`)
 - **Permutations in Sₙ** — compose permutations, explore cycle notation
-- **Addition mod n** — the additive group ℤ/nℤ
-- **Units mod n** — the multiplicative group (ℤ/nℤ)×
+- **Addition mod n** — the additive group ℤₙ
+- **Units mod n** — the multiplicative group ℤₙ×
 
 ### ⧉ Lagrange & Subgroups (`groups/structure/`)
 - **Cosets & Lagrange's Theorem** — visualise coset partitions
@@ -45,7 +45,10 @@ These visualisations let you explore examples, computations and concepts from gr
 - **Cayley graphs** — interactive graph explorer for any finite group
 - **Group presentations** — generators and relations
 - **Homomorphisms** — visualise group homomorphisms
-- **Representations** — matrix representations of groups
+
+### ρ Representations (`representations/`)
+- **Representation Explorer** — matrix representations of groups, their characters and decompositions
+- **Character Explorer** — character tables, and a checker for characters you enter yourself
 
 ### ✦ Other Topics (`groups/other/`)
 - **Rubik's Cube** — the Rubik's Cube group

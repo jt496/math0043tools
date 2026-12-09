@@ -426,6 +426,8 @@
      * @param {Array<{axis:number[], angle:number}|{normal:number[]}>} opts.generators
      *        rotations as {axis, angle}, reflections as {normal}
      * @param {string} [opts.groupName]   e.g. 'A₄', used in the help text
+     * @param {string} [opts.converseExample]  two classes of this group with the same
+     *        character, as a sentence fragment; omit if there are none (as in A₅)
      * @param {string} [opts.anchor]      selector of the element to sit under
      * @param {string} [opts.storageKey]  localStorage key for the toggle state
      */
@@ -436,6 +438,7 @@
         if (!anchor) return null;
 
         const groupName = opts.groupName || 'G';
+        const converseExample = opts.converseExample || '';
         const hasReflections = opts.generators.some(g => g.normal);
         const storageKey = opts.storageKey || 'math0043.polyhedra.showRep';
 
@@ -507,8 +510,8 @@
             'through.</p>' +
             '<p>That is why the character is constant on each <strong>conjugacy class</strong>: ' +
             'conjugate elements are the same rotation seen from a different viewpoint, so they ' +
-            'turn through the same angle. Note that the converse can fail — in ' + groupName +
-            ' two <em>different</em> classes may share an angle.</p>' +
+            'turn through the same angle.' + (converseExample ? ' Note that the converse can ' +
+            'fail: in ' + groupName + ' ' + converseExample + '.' : '') + '</p>' +
             '<p>To decompose representations and build character tables, visit the ' +
             '<a href="../../../representations/explorer/index.html">Representation Explorer &rarr;</a></p>' +
             '</div></div>';

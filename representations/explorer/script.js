@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const {
         C, PERM_GENS, REPS, blockDiagToLatex, cAbs2,
         cAdd, cMul, evalWord, factorMatrix, fmtC,
-        formatExp, getGroupCharTableHTML, getGroupData, gramSchmidt, makeZero,
+        formatExp, withOmega, getGroupCharTableHTML, getGroupData, gramSchmidt, makeZero,
         matAdd, matAdjoint, matCScale, matInverseFinite, matIsIdentity,
         matMul, matToLatex, matTrace, matVec, vecCScale,
         vecNorm2, wordToCycleNotation
@@ -203,15 +203,15 @@ document.addEventListener('DOMContentLoaded', () => {
             decomp.forEach(({ irepLabel, mult, d_j, terms }) => {
                 const chiJ = `\\chi_{\\text{${irepLabel}}}`;
                 if (!terms) {
-                    html += `<p style="margin-bottom:1rem;">\\(n_{\\text{${irepLabel}}} = \\langle \\chi_\\rho, ${chiJ} \\rangle = ${mult}\\) <span class="help-text">(by construction)</span></p>`;
+                    html += `<p style="margin-bottom:1rem;">\\(n_{\\text{${irepLabel}}} = \\langle ${chiJ}, \\chi_\\rho \\rangle = ${mult}\\) <span class="help-text">(by construction)</span></p>`;
                     return;
                 }
                 
-                let eq = `n_{\\text{${irepLabel}}} = \\langle \\chi_\\rho, ${chiJ} \\rangle = \\frac{1}{${G}} \\left[ `;
+                let eq = `n_{\\text{${irepLabel}}} = \\langle ${chiJ}, \\chi_\\rho \\rangle = \\frac{1}{${G}} \\left[ `;
                 const termStrings = terms.map(t => {
                     const cR = fmtC(t.chiRVal);
                     const cJ = fmtC([t.chiJVal[0], -t.chiJVal[1]]); // conjugate
-                    return `${t.clsSize}(${cR})(${cJ})`;
+                    return `${t.clsSize}(${cJ})(${cR})`;
                 });
                 eq += termStrings.join(' + ') + ` \\right] = ${mult}`;
                 html += `<div class="gen-matrix-block" style="overflow-x:auto; margin-bottom:1.25rem; padding-bottom:0.5rem; white-space:nowrap;">\\(${eq}\\)</div>`;
@@ -519,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 return {
-                    chi: chiStr,
+                    chi: withOmega(chiStr),
                     count: cls.length,
                     typicalWord: word,
                     matrix: matrix,
